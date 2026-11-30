@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fauteuil Connecté — Mme Durand (Mission 5)</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-terminal: #0f172a;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --blue: #0284c7;
+      --amber: #d97706;
+      --red: #dc2626;
+      --green: #059669;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.07);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #0b1120;
+        --bg-surface: #111827;
+        --bg-subtle: #1e293b;
+        --bg-terminal: #060a12;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --text-dim: #64748b;
+        --border: #273549;
+        --accent: #14b8a6;
+        --accent-hover: #0d9488;
+        --blue: #38bdf8;
+        --amber: #f59e0b;
+        --red: #ef4444;
+        --green: #10b981;
+        --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- HEADER --- */
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f766e, #0284c7);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(20, 184, 166, 0.28);
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .conn-pill.usb-on {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--green);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn.secondary {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .btn.secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.danger {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+    }
+
+    /* --- MAIN LAYOUT --- */
+    main {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    /* --- BANDEAU THERMIQUE DYNAMIQUE --- */
+    .thermal-banner {
+      border-radius: var(--radius-md);
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .thermal-banner.normal {
+      background: rgba(16, 185, 129, 0.13);
+      border-color: rgba(16, 185, 129, 0.42);
+      color: var(--green);
+    }
+
+    .thermal-banner.cold {
+      background: rgba(2, 132, 199, 0.14);
+      border-color: rgba(2, 132, 199, 0.45);
+      color: var(--blue);
+    }
+
+    .thermal-banner.heat {
+      background: rgba(220, 38, 38, 0.14);
+      border-color: rgba(220, 38, 38, 0.48);
+      color: var(--red);
+    }
+
+    /* --- GRILLE PRINCIPALE 2 COLONNES --- */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-header h2 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .card-header p {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge.cold {
+      background: rgba(2, 132, 199, 0.14);
+      color: var(--blue);
+      border-color: rgba(2, 132, 199, 0.35);
+    }
+
+    .badge.warn {
+      background: rgba(217, 119, 6, 0.14);
+      color: var(--amber);
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .badge.danger {
+      background: rgba(220, 38, 38, 0.14);
+      color: var(--red);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    /* --- 3 TUILES SCD30 --- */
+    .metrics-trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .metrics-trio {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-tile {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .metric-value span {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    /* Barre visuelle des seuils de température */
+    .range-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+    }
+
+    .temp-track {
+      height: 10px;
+      border-radius: 999px;
+      position: relative;
+      background: linear-gradient(
+        90deg,
+        #0284c7 0%,
+        #0284c7 31.4%,
+        #10b981 31.4%,
+        #10b981 71.4%,
+        #dc2626 71.4%,
+        #dc2626 100%
+      );
+    }
+
+    .range-pin {
+      position: absolute;
+      top: -4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      transform: translateX(-50%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      transition: left 0.25s ease;
+    }
+
+    .ticks-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--text-dim);
+      margin-top: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Barre de compte à rebours diagnostic 10 secondes */
+    .diag-timer-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .diag-timer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .diag-countdown-text {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s linear;
+    }
+
+    /* Graphique Canvas */
+    .chart-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .legend-items {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 5px;
+    }
+
+    canvas#historyCanvas {
+      width: 100%;
+      height: 185px;
+      display: block;
+    }
+
+    /* --- CARTE ÉCLAIRAGE & TEMPO 2s --- */
+    .ldr-gauge-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ldr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .ldr-track {
+      height: 14px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ldr-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #334155 0%, #f59e0b 18%, #fde047 100%);
+      transition: width 0.2s ease;
+    }
+
+    .hyst-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      opacity: 0.85;
+    }
+
+    /* Barre de confirmation obscurité 2,0 s */
+    .tempo-box {
+      background: rgba(217, 119, 6, 0.12);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: opacity 0.2s ease;
+    }
+
+    .tempo-box.idle {
+      background: var(--bg-surface);
+      border-color: var(--border);
+      opacity: 0.72;
+    }
+
+    .tempo-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--amber);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .tempo-box.idle .tempo-top {
+      color: var(--text-muted);
+    }
+
+    .tempo-fill {
+      height: 100%;
+      background: var(--amber);
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+
+    /* Indicateurs LED Blanche & Rouge */
+    .leds-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .led-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-md);
+      padding: 16px 12px;
+      text-align: center;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bulb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #334155;
+      transition: all 0.2s ease;
+    }
+
+    .bulb.front-on {
+      background: radial-gradient(circle, #ffffff 30%, #fef08a 75%, #facc15 100%);
+      border-color: #fef9c3;
+      box-shadow: 0 0 24px 8px rgba(250, 204, 21, 0.78);
+    }
+
+    @keyframes rearBlink500ms {
+      0%, 49% {
+        background: #ef4444;
+        border-color: #fca5a5;
+        box-shadow: 0 0 22px 7px rgba(239, 68, 68, 0.85);
+      }
+      50%, 100% {
+        background: #450a0a;
+        border-color: #7f1d1d;
+        box-shadow: none;
+      }
+    }
+
+    .bulb.rear-blink {
+      animation: rearBlink500ms 1s infinite;
+    }
+
+    .led-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .led-pin {
+      font-size: 0.69rem;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .led-state-pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+
+    .led-state-pill.on-front {
+      background: #facc15;
+      color: #0f172a;
+    }
+
+    .led-state-pill.on-rear {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .btn-override {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .btn-override:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-override.forced {
+      background: var(--amber);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    }
+
+    /* --- PANNEAU INFÉRIEUR À ONGLETS --- */
+    .bottom-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 0;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    .tab-content {
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .terminal-box {
+      background: var(--bg-terminal);
+      color: #e2e8f0;
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      height: 200px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .log-line {
+      border-bottom: 1px solid #111827;
+      padding-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .log-ts { color: #64748b; }
+    .log-topic { color: #2dd4bf; font-weight: 700; }
+
+    /* Sliders simulation */
+    .sim-sliders {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .sim-sliders {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 540px) {
+      .sim-sliders {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .slider-item input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- EN-TÊTE -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>Fauteuil Connecté — Mme Durand</h1>
+          <p>Mission 5 : Confort &amp; Éclairage (uPesy ESP32 • SCD30 • Grove Light)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="connStatusPill" class="conn-pill">
+          <span class="pulse-dot"></span>
+          <span id="connStatusLabel">Mode Simulation</span>
+        </span>
+        <button id="headerConnectBtn" class="btn" onclick="connectWebSerial()">
+          Connecter l'ESP32 en USB
+        </button>
+        <button id="headerDisconnectBtn" class="btn danger hidden" onclick="disconnectWebSerial()">
+          Déconnecter
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- BANDEAU DYNAMIQUE THERMIQUE -->
+    <section id="thermalBanner" class="thermal-banner normal" role="status">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="thermalBannerIcon" aria-hidden="true">✅</span>
+        <span id="thermalBannerText">Confort thermique normal : 16 °C – 30 °C</span>
+      </div>
+      <span style="font-size:0.78rem;opacity:0.9;">Diagnostic climatique toutes les 10 s</span>
+    </section>
+
+    <!-- GRILLE 2 COLONNES : CONDITIONS AMBIANTES (GAUCHE) & ÉCLAIRAGE (DROITE) -->
+    <section class="dashboard-grid">
+      <!-- CARTE GAUCHE : CONDITIONS AMBIANTES (SENSIRION SCD30) -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Conditions Ambiantes (Sensirion SCD30)</h2>
+            <p>Diagnostic climatique toutes les 10 s • Bus I2C (GPIO21 / GPIO22)</p>
+          </div>
+          <span id="scd30StatusBadge" class="badge">Confort optimal</span>
+        </div>
+
+        <!-- 3 Tuiles : Température, Humidité, CO2 -->
+        <div class="metrics-trio">
+          <div class="metric-tile">
+            <span class="metric-label">Température</span>
+            <div class="metric-value" id="tempValue">22.0<span>°C</span></div>
+            <span id="tempSubBadge" class="badge" style="align-self:flex-start;">Normal</span>
+          </div>
+
+          <div class="metric-tile">
+            <span class="metric-label">Humidité</span>
+            <div class="metric-value" id="humValue">48.0<span>%</span></div>
+            <span id="humSubBadge" class="badge" style="align-self:flex-start;">Confort</span>
+          </div>
+
+          <div class="metric-tile">
+            <span class="metric-label">CO2 (Qualité d'air)</span>
+            <div class="metric-value" id="co2Value">620<span>ppm</span></div>
+            <span id="co2SubBadge" class="badge" style="align-self:flex-start;">Bon &lt; 1000 ppm</span>
+          </div>
+        </div>
+
+        <!-- Barre visuelle des seuils de température 16°C et 30°C -->
+        <div class="range-box">
+          <div class="range-header">
+            <span>Plage thermique de confort</span>
+            <span>Seuils d'alerte : 16 °C et 30 °C</span>
+          </div>
+          <div class="temp-track">
+            <div id="tempPin" class="range-pin" style="left: 48.5%;"></div>
+          </div>
+          <div class="ticks-row">
+            <span>5 °C</span>
+            <span>16 °C (Froid)</span>
+            <span>23 °C</span>
+            <span>30 °C (Chaleur)</span>
+            <span>40 °C</span>
+          </div>
+        </div>
+
+        <!-- Compte à rebours diagnostic 10 s + bouton Mesure immédiate -->
+        <div class="diag-timer-box">
+          <div class="diag-timer-top">
+            <span id="diagCountdownText" class="diag-countdown-text">Prochain diagnostic dans : 10 s</span>
+            <button class="btn secondary" onclick="triggerImmediateMeasure()">
+              Mesure immédiate (m)
+            </button>
+          </div>
+          <div class="progress-track">
+            <div id="diagProgressFill" class="progress-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Graphique Canvas temps réel -->
+        <div class="chart-wrap">
+          <div class="chart-legend">
+            <span>Historique récent (SCD30)</span>
+            <div class="legend-items">
+              <span><i class="legend-dot" style="background:#14b8a6;"></i>Temp. (°C)</span>
+              <span><i class="legend-dot" style="background:#38bdf8;"></i>Humidité (%)</span>
+              <span><i class="legend-dot" style="background:#f59e0b;"></i>CO2 (ppm)</span>
+            </div>
+          </div>
+          <canvas id="historyCanvas" width="580" height="185"></canvas>
+        </div>
+      </article>
+
+      <!-- CARTE DROITE : ÉCLAIRAGE AUTOMATIQUE & MANUEL -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Éclairage Automatique &amp; Manuel (Grove + LED)</h2>
+            <p>Capteur Grove (GPIO34) • Confirmation obscurité 2 s</p>
+          </div>
+          <span id="lightHeaderBadge" class="badge">Auto · Jour</span>
+        </div>
+
+        <!-- Jauge de luminosité + Barre Tempo 2,0 s -->
+        <div class="ldr-gauge-box">
+          <div class="ldr-top">
+            <span>Luminosité Grove : <strong id="ldrValueText">780</strong> / 4095</span>
+            <span id="ldrStateText" style="color:var(--accent);">Clair (&gt; 500)</span>
+          </div>
+
+          <div class="ldr-track">
+            <div id="ldrBarFill" class="ldr-fill" style="width: 19%;"></div>
+            <!-- Repère 350 / 4095 = 8.55% et 500 / 4095 = 12.2% -->
+            <div class="hyst-marker" style="left: 8.55%;" title="Allumage < 350"></div>
+            <div class="hyst-marker" style="left: 12.2%;" title="Extinction > 500"></div>
+          </div>
+
+          <div class="ticks-row">
+            <span>0 (Nuit)</span>
+            <span>Allumage &lt; 350</span>
+            <span>Extinction &gt; 500</span>
+            <span>4095</span>
+          </div>
+
+          <!-- Barre de confirmation obscurité 2 secondes -->
+          <div id="tempoBox" class="tempo-box idle">
+            <div class="tempo-top">
+              <span id="tempoStatusText">Confirmation obscurité (2,0 s) : en veille</span>
+              <span id="tempoTimerVal">0,0 / 2,0 s</span>
+            </div>
+            <div class="progress-track">
+              <div id="tempoProgressFill" class="tempo-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Indicateurs matériels LED Blanche (GPIO19) & LED Rouge (GPIO18) -->
+        <div class="leds-grid">
+          <div class="led-card">
+            <div id="frontLedBulb" class="bulb"></div>
+            <div class="led-title">Phares avant — LED Blanche</div>
+            <div class="led-pin">GPIO19 • Éclairage fixe</div>
+            <span id="frontLedPill" class="led-state-pill">ÉTEINTS</span>
+          </div>
+
+          <div class="led-card">
+            <div id="rearLedBulb" class="bulb"></div>
+            <div class="led-title">Feu arrière — LED Rouge</div>
+            <div class="led-pin">GPIO18 • Clignote 0,5 s</div>
+            <span id="rearLedPill" class="led-state-pill">ÉTEINT</span>
+          </div>
+        </div>
+
+        <!-- Bouton de forçage manuel -->
+        <button id="overrideBtn" class="btn-override" onclick="toggleManualOverride()">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+          <span id="overrideBtnText">Allumer les phares</span>
+        </button>
+      </article>
+    </section>
+
+    <!-- PANNEAU INFÉRIEUR À 3 ONGLETS -->
+    <section class="bottom-panel" aria-label="Outils de connexion et diagnostic">
+      <div class="tabs-bar" role="tablist">
+        <button id="tabBtn-usb" class="tab-btn active" role="tab" onclick="selectBottomTab('usb')">
+          Connexion USB Directe (Web Serial)
+        </button>
+        <button id="tabBtn-sim" class="tab-btn" role="tab" onclick="selectBottomTab('sim')">
+          Banc de Test &amp; Simulation
+        </button>
+        <button id="tabBtn-mqtt" class="tab-btn" role="tab" onclick="selectBottomTab('mqtt')">
+          Console MQTT (Jalon 4)
+        </button>
+      </div>
+
+      <!-- ONGLET 1 : WEB SERIAL USB -->
+      <div id="tabPanel-usb" class="tab-content">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <strong id="usbHeadline" style="font-size:0.9rem;">Liaison Série USB à 115200 bauds (uPesy ESP32)</strong>
+            <p id="usbSubtext" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">
+              Rappel : ferme d'abord le Moniteur Série Arduino IDE avant de connecter le port COM.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="tabConnectBtn" class="btn" onclick="connectWebSerial()">Connecter l'ESP32 en USB</button>
+            <button id="tabDisconnectBtn" class="btn danger hidden" onclick="disconnectWebSerial()">Déconnecter</button>
+            <button class="btn secondary" onclick="clearLogs('serialLog')">Effacer</button>
+          </div>
+        </div>
+        <div id="serialLog" class="terminal-box" aria-live="polite"></div>
+      </div>
+
+      <!-- ONGLET 2 : BANC DE TEST & SIMULATION -->
+      <div id="tabPanel-sim" class="tab-content hidden">
+        <div class="sim-sliders">
+          <div class="slider-item">
+            <label for="sliderTemp"><span>Température</span><strong id="sliderTempVal">22.0 °C</strong></label>
+            <input type="range" id="sliderTemp" min="5" max="40" step="0.5" value="22.0" oninput="onSimSliderInput()" />
+          </div>
+          <div class="slider-item">
+            <label for="sliderHum"><span>Humidité</span><strong id="sliderHumVal">48.0 %</strong></label>
+            <input type="range" id="sliderHum" min="20" max="95" step="1" value="48" oninput="onSimSliderInput()" />
+          </div>
+          <div class="slider-item">
+            <label for="sliderCo2"><span>CO2 (ppm)</span><strong id="sliderCo2Val">620 ppm</strong></label>
+            <input type="range" id="sliderCo2" min="400" max="2500" step="10" value="620" oninput="onSimSliderInput()" />
+          </div>
+          <div class="slider-item">
+            <label for="sliderLdr"><span>Luminosité Grove</span><strong id="sliderLdrVal">780 / 4095</strong></label>
+            <input type="range" id="sliderLdr" min="0" max="4095" step="5" value="780" oninput="onSimSliderInput()" />
+          </div>
+        </div>
+
+        <div class="presets-bar">
+          <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">Scénarios rapides :</span>
+          <button class="btn secondary" onclick="applySimScenario('normal')">Normal</button>
+          <button class="btn secondary" onclick="applySimScenario('cold')">Froid &lt;16°C</button>
+          <button class="btn secondary" onclick="applySimScenario('heat')">Chaleur &gt;30°C</button>
+          <button class="btn secondary" onclick="applySimScenario('night')">Nuit &lt;350 (Tempo 2s)</button>
+          <button class="btn secondary" onclick="applySimScenario('day')">Jour &gt;500</button>
+        </div>
+      </div>
+
+      <!-- ONGLET 3 : CONSOLE MQTT (JALON 4) -->
+      <div id="tabPanel-mqtt" class="tab-content hidden">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <span style="font-size:0.8rem;color:var(--text-muted);font-weight:700;">
+            Topics JSON publiés : <code>fauteuil/mission5/climat</code> • <code>fauteuil/mission5/eclairage</code> • <code>fauteuil/mission5/alerte</code>
+          </span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn secondary" onclick="copyMqttLogs()">Copier JSON</button>
+            <button class="btn secondary" onclick="clearLogs('mqttLog')">Effacer</button>
+          </div>
+        </div>
+        <div id="mqttLog" class="terminal-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- CONSTANTES & ÉTAT GLOBAL ---
+    const DIAGNOSTIC_INTERVAL_S = 10; // Synchronisé avec INTERVALLE_MESURE_MS = 10000
+    const DARKNESS_DELAY_MS = 2000;   // Synchronisé avec DELAI_ALLUMAGE_MS = 2000
+
+    const state = {
+      temperature: 22.0,
+      humidity: 48.0,
+      co2: 620,
+      luminosity: 780,
+      isDarkRaw: false,
+      darknessConfirmed: false,
+      darknessStartMs: null,
+      manualOverride: false,
+      lightsOn: false,
+      countdown: DIAGNOSTIC_INTERVAL_S,
+      history: [
+        { time: "16:30:10", temp: 21.7, hum: 47.0, co2: 595 },
+        { time: "16:30:20", temp: 21.8, hum: 47.5, co2: 605 },
+        { time: "16:30:30", temp: 21.9, hum: 48.0, co2: 612 },
+        { time: "16:30:40", temp: 22.0, hum: 48.0, co2: 618 },
+        { time: "16:30:50", temp: 22.0, hum: 48.0, co2: 620 }
+      ],
+      serialPort: null,
+      serialWriter: null,
+      serialReading: false
+    };
+
+    function getTimeStr() {
+      return new Date().toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    // --- GESTION DES ONGLETS INFÉRIEURS ---
+    function selectBottomTab(tabName) {
+      ["usb", "sim", "mqtt"].forEach(name => {
+        document.getElementById(`tabBtn-${name}`).classList.toggle("active", name === tabName);
+        document.getElementById(`tabPanel-${name}`).classList.toggle("hidden", name !== tabName);
+      });
+    }
+
+    // --- JOURNAUX SÉRIE & MQTT ---
+    function logSerial(line) {
+      const box = document.getElementById("serialLog");
+      if (!box) return;
+      const div = document.createElement("div");
+      div.className = "log-line";
+      div.innerHTML = `<span class="log-ts">[${getTimeStr()}]</span> ${escapeHtml(line)}`;
+      box.prepend(div);
+      while (box.children.length > 50) box.removeChild(box.lastChild);
+    }
+
+    function publishMqttFrame(topic, payloadObj) {
+      const box = document.getElementById("mqttLog");
+      if (!box) return;
+      const div = document.createElement("div");
+      div.className = "log-line";
+      div.innerHTML =
+        `<span class="log-ts">[${getTimeStr()}]</span> ` +
+        `<span class="log-topic">${topic}</span> ` +
+        `<span>${JSON.stringify(payloadObj)}</span>`;
+      box.prepend(div);
+      while (box.children.length > 40) box.removeChild(box.lastChild);
+    }
+
+    function clearLogs(elementId) {
+      document.getElementById(elementId).innerHTML = "";
+    }
+
+    function copyMqttLogs() {
+      const box = document.getElementById("mqttLog");
+      const text = Array.from(box.children).map(el => el.textContent).join("\n");
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      publishMqttFrame("fauteuil/mission5/systeme", { info: "Journal JSON copié dans le presse-papiers" });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // --- MISE À JOUR COMPLÈTE DU TABLEAU DE BORD ---
+    function renderDashboard(emitMqtt = false) {
+      // 1. Température (SCD30)
+      document.getElementById("tempValue").innerHTML = `${state.temperature.toFixed(1)}<span>°C</span>`;
+      const tempPct = Math.max(0, Math.min(100, ((state.temperature - 5) / (40 - 5)) * 100));
+      document.getElementById("tempPin").style.left = `${tempPct.toFixed(1)}%`;
+
+      const tempSub = document.getElementById("tempSubBadge");
+      const banner = document.getElementById("thermalBanner");
+      const bannerIcon = document.getElementById("thermalBannerIcon");
+      const bannerText = document.getElementById("thermalBannerText");
+
+      if (state.temperature < 16.0) {
+        tempSub.textContent = "Froid (< 16 °C)";
+        tempSub.className = "badge cold";
+        banner.className = "thermal-banner cold";
+        bannerIcon.textContent = "❄️";
+        bannerText.textContent = "Avertissement FROID : Température < 16 °C";
+      } else if (state.temperature > 30.0) {
+        tempSub.textContent = "Chaleur (> 30 °C)";
+        tempSub.className = "badge danger";
+        banner.className = "thermal-banner heat";
+        bannerIcon.textContent = "🔥";
+        bannerText.textContent = "Avertissement CHALEUR : Température > 30 °C";
+      } else {
+        tempSub.textContent = "Normal";
+        tempSub.className = "badge";
+        banner.className = "thermal-banner normal";
+        bannerIcon.textContent = "✅";
+        bannerText.textContent = "Confort thermique normal : 16 °C – 30 °C";
+      }
+
+      // 2. Humidité (SCD30)
+      document.getElementById("humValue").innerHTML = `${state.humidity.toFixed(1)}<span>%</span>`;
+      const humSub = document.getElementById("humSubBadge");
+      if (state.humidity < 40.0) {
+        humSub.textContent = "Air sec";
+        humSub.className = "badge warn";
+      } else if (state.humidity > 65.0) {
+        humSub.textContent = "Humide";
+        humSub.className = "badge cold";
+      } else {
+        humSub.textContent = "Confort";
+        humSub.className = "badge";
+      }
+
+      // 3. CO2 (SCD30) : Bon < 1000 ppm, Moyen 1000–1500 ppm, Élevé > 1500 ppm
+      document.getElementById("co2Value").innerHTML = `${Math.round(state.co2)}<span>ppm</span>`;
+      const co2Sub = document.getElementById("co2SubBadge");
+      if (state.co2 < 1000) {
+        co2Sub.textContent = "Bon < 1000 ppm";
+        co2Sub.className = "badge";
+      } else if (state.co2 <= 1500) {
+        co2Sub.textContent = "Moyen 1000–1500 ppm";
+        co2Sub.className = "badge warn";
+      } else {
+        co2Sub.textContent = "Élevé > 1500 ppm";
+        co2Sub.className = "badge danger";
+      }
+
+      // Badge global SCD30
+      const scdBadge = document.getElementById("scd30StatusBadge");
+      if (state.temperature < 16.0 || state.temperature > 30.0 || state.co2 > 1500) {
+        scdBadge.textContent = "Alerte active";
+        scdBadge.className = "badge danger";
+      } else if (state.co2 >= 1000) {
+        scdBadge.textContent = "Air à surveiller";
+        scdBadge.className = "badge warn";
+      } else {
+        scdBadge.textContent = "Confort optimal";
+        scdBadge.className = "badge";
+      }
+
+      // 4. Luminosité Grove (0-4095)
+      document.getElementById("ldrValueText").textContent = Math.round(state.luminosity);
+      const ldrPct = Math.max(0, Math.min(100, (state.luminosity / 4095) * 100));
+      document.getElementById("ldrBarFill").style.width = `${ldrPct.toFixed(1)}%`;
+
+      const ldrStateText = document.getElementById("ldrStateText");
+      if (state.luminosity < 350) {
+        ldrStateText.textContent = "Obscurité (< 350)";
+        ldrStateText.style.color = "var(--amber)";
+      } else if (state.luminosity > 500) {
+        ldrStateText.textContent = "Clair (> 500)";
+        ldrStateText.style.color = "var(--accent)";
+      } else {
+        ldrStateText.textContent = "Zone hystérésis (350–500)";
+        ldrStateText.style.color = "var(--text-muted)";
+      }
+
+      // 5. État final des LED
+      const prevLights = state.lightsOn;
+      state.lightsOn = state.darknessConfirmed || state.manualOverride;
+
+      const frontBulb = document.getElementById("frontLedBulb");
+      const frontPill = document.getElementById("frontLedPill");
+      const rearBulb = document.getElementById("rearLedBulb");
+      const rearPill = document.getElementById("rearLedPill");
+
+      if (state.lightsOn) {
+        frontBulb.classList.add("front-on");
+        frontPill.textContent = "ALLUMÉS (Fixe)";
+        frontPill.className = "led-state-pill on-front";
+
+        rearBulb.classList.add("rear-blink");
+        rearPill.textContent = "CLIGNOTE (0,5 s)";
+        rearPill.className = "led-state-pill on-rear";
+      } else {
+        frontBulb.classList.remove("front-on");
+        frontPill.textContent = "ÉTEINTS";
+        frontPill.className = "led-state-pill";
+
+        rearBulb.classList.remove("rear-blink");
+        rearPill.textContent = "ÉTEINT";
+        rearPill.className = "led-state-pill";
+      }
+
+      const lightHeaderBadge = document.getElementById("lightHeaderBadge");
+      const overrideBtn = document.getElementById("overrideBtn");
+      const overrideBtnText = document.getElementById("overrideBtnText");
+
+      if (state.manualOverride) {
+        lightHeaderBadge.textContent = "Forçage manuel";
+        lightHeaderBadge.className = "badge warn";
+        overrideBtn.classList.add("forced");
+        overrideBtnText.textContent = "Désactiver le forçage (Mode Auto)";
+      } else {
+        lightHeaderBadge.textContent = state.darknessConfirmed ? "Auto · Nuit" : "Auto · Jour";
+        lightHeaderBadge.className = state.darknessConfirmed ? "badge cold" : "badge";
+        overrideBtn.classList.remove("forced");
+        overrideBtnText.textContent = "Allumer les phares";
+      }
+
+      if (emitMqtt) {
+        publishMqttFrame("fauteuil/mission5/climat", {
+          temperature: Number(state.temperature.toFixed(1)),
+          humidite: Number(state.humidity.toFixed(1)),
+          co2: Math.round(state.co2)
+        });
+
+        if (prevLights !== state.lightsOn) {
+          publishMqttFrame("fauteuil/mission5/eclairage", {
+            luminosite: Math.round(state.luminosity),
+            phares_avant: state.lightsOn ? "ON" : "OFF",
+            feu_arriere: state.lightsOn ? "BLINK_500MS" : "OFF",
+            mode: state.manualOverride ? "MANUEL" : "AUTO"
+          });
+        }
+
+        if (state.temperature < 16.0 || state.temperature > 30.0) {
+          publishMqttFrame("fauteuil/mission5/alerte", {
+            type: state.temperature < 16.0 ? "FROID" : "CHALEUR",
+            temperature: Number(state.temperature.toFixed(1))
+          });
+        }
+      }
+    }
+
+    // --- GESTION DE LA CONFIRMATION D'OBSCURITÉ DE 2,0 SECONDES ---
+    function evaluateLuminosityWithDelay(lumValue) {
+      if (lumValue < 350) {
+        state.isDarkRaw = true;
+      } else if (lumValue > 500) {
+        state.isDarkRaw = false;
+      }
+
+      if (state.isDarkRaw) {
+        if (!state.darknessConfirmed && state.darknessStartMs === null) {
+          state.darknessStartMs = performance.now();
+        }
+      } else {
+        state.darknessStartMs = null;
+        state.darknessConfirmed = false;
+        resetTempoVisual();
+      }
+    }
+
+    function resetTempoVisual() {
+      const box = document.getElementById("tempoBox");
+      box.classList.add("idle");
+      document.getElementById("tempoStatusText").textContent = state.darknessConfirmed
+        ? "Obscurité confirmée (feux actifs)"
+        : "Confirmation obscurité (2,0 s) : en veille";
+      document.getElementById("tempoTimerVal").textContent = state.darknessConfirmed ? "2,0 / 2,0 s" : "0,0 / 2,0 s";
+      document.getElementById("tempoProgressFill").style.width = state.darknessConfirmed ? "100%" : "0%";
+    }
+
+    // Boucle haute fréquence (100 ms) pour l'animation fluide de la barre 2,0 s
+    setInterval(() => {
+      if (state.darknessStartMs !== null && !state.darknessConfirmed) {
+        const elapsed = performance.now() - state.darknessStartMs;
+        const clamped = Math.min(elapsed, DARKNESS_DELAY_MS);
+        const pct = (clamped / DARKNESS_DELAY_MS) * 100;
+        const secStr = (clamped / 1000).toFixed(1).replace(".", ",");
+
+        const box = document.getElementById("tempoBox");
+        box.classList.remove("idle");
+        document.getElementById("tempoStatusText").textContent = `Confirmation obscurité : ${secStr} s...`;
+        document.getElementById("tempoTimerVal").textContent = `${secStr} / 2,0 s`;
+        document.getElementById("tempoProgressFill").style.width = `${pct.toFixed(1)}%`;
+
+        // En mode simulation (hors USB), valider automatiquement au bout de 2,0 s
+        if (!state.serialWriter && elapsed >= DARKNESS_DELAY_MS) {
+          state.darknessConfirmed = true;
+          state.darknessStartMs = null;
+          resetTempoVisual();
+          renderDashboard(true);
+        }
+      }
+    }, 100);
+
+    // --- COMPTE À REBOURS DIAGNOSTIC 10 SECONDES ---
+    function resetDiagnosticCountdown() {
+      state.countdown = DIAGNOSTIC_INTERVAL_S;
+      updateCountdownUi();
+    }
+
+    function updateCountdownUi() {
+      document.getElementById("diagCountdownText").textContent = `Prochain diagnostic dans : ${state.countdown} s`;
+      const pct = (state.countdown / DIAGNOSTIC_INTERVAL_S) * 100;
+      document.getElementById("diagProgressFill").style.width = `${pct.toFixed(1)}%`;
+    }
+
+    setInterval(() => {
+      state.countdown -= 1;
+      if (state.countdown <= 0) {
+        state.countdown = DIAGNOSTIC_INTERVAL_S;
+        // En mode simulation, enregistrer un point toutes les 10 s
+        if (!state.serialWriter) {
+          pushHistoryPoint();
+          renderDashboard(true);
+        }
+      }
+      updateCountdownUi();
+    }, 1000);
+
+    // --- ACTIONS UTILISATEUR ('f' ET 'm') ---
+    async function sendSerialCommand(charCmd) {
+      if (!state.serialWriter) return;
+      try {
+        await state.serialWriter.write(new TextEncoder().encode(charCmd));
+        logSerial(`[TX -> ESP32] Commande envoyée : '${charCmd}'`);
+      } catch (err) {
+        logSerial(`[ERREUR TX] ${err.message}`);
+      }
+    }
+
+    async function toggleManualOverride() {
+      if (state.serialWriter) {
+        await sendSerialCommand("f");
+      } else {
+        state.manualOverride = !state.manualOverride;
+        renderDashboard(true);
+      }
+    }
+
+    async function triggerImmediateMeasure() {
+      if (state.serialWriter) {
+        await sendSerialCommand("m");
+      } else {
+        pushHistoryPoint();
+        renderDashboard(true);
+      }
+      resetDiagnosticCountdown();
+    }
+
+    // --- WEB SERIAL API (115200 BAUDS) ---
+    async function connectWebSerial() {
+      if (!("serial" in navigator)) {
+        selectBottomTab("usb");
+        document.getElementById("usbHeadline").textContent = "Web Serial non supporté par ce navigateur";
+        document.getElementById("usbSubtext").textContent = "Ouvre cette page dans Google Chrome ou Microsoft Edge sur PC.";
+        return;
+      }
+
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+
+        state.serialPort = port;
+        state.serialWriter = port.writable.getWriter();
+        state.serialReading = true;
+
+        updateUsbConnectionUi(true);
+        selectBottomTab("usb");
+        logSerial("[SYSTEME] Port USB ouvert à 115200 bauds.");
+        readWebSerialLoop();
+      } catch (err) {
+        selectBottomTab("usb");
+        document.getElementById("usbHeadline").textContent = "Impossible d'ouvrir le port COM";
+        document.getElementById("usbSubtext").textContent = `${err.message} — Vérifie que le Moniteur Série Arduino IDE est fermé.`;
+      }
+    }
+
+    async function readWebSerialLoop() {
+      const decoder = new TextDecoderStream();
+      state.serialPort.readable.pipeTo(decoder.writable);
+      const reader = decoder.readable.getReader();
+      let buffer = "";
+
+      try {
+        while (state.serialReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            buffer += value;
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop();
+            lines.forEach(line => {
+              const clean = line.trim();
+              if (clean) handleEsp32Line(clean);
+            });
+          }
+        }
+      } catch (err) {
+        logSerial(`[DECONNEXION] ${err.message}`);
+      } finally {
+        reader.releaseLock();
+      }
+    }
+
+    function handleEsp32Line(line) {
+      logSerial(line);
+
+      // 1. [MESURE SCD30] Température : XX.X °C | Humidité : YY.Y % | CO2 (bonus) : ZZZZ ppm
+      const scdMatch = line.match(
+        /\[MESURE SCD30\]\s*Temp[ée]rature\s*:\s*([-\d.]+)\s*°?C\s*\|\s*Humidit[ée]\s*:\s*([\d.]+)\s*%\s*\|\s*CO2[^:]*:\s*(\d+)/i
+      );
+      if (scdMatch) {
+        state.temperature = parseFloat(scdMatch[1]);
+        state.humidity = parseFloat(scdMatch[2]);
+        state.co2 = parseInt(scdMatch[3], 10);
+        syncSimSliders();
+        pushHistoryPoint();
+        resetDiagnosticCountdown();
+        renderDashboard(true);
+        return;
+      }
+
+      // 2. [LUMINOSITE] Valeur Grove = XXX / 4095
+      const ldrMatch = line.match(/\[LUMINOSITE\]\s*Valeur Grove\s*=\s*(\d+)/i);
+      if (ldrMatch) {
+        state.luminosity = parseInt(ldrMatch[1], 10);
+        syncSimSliders();
+        renderDashboard(false);
+        return;
+      }
+
+      // 3. [TEMPO] Obscurité détectée / Lumière revenue avant 2s
+      if (line.includes("[TEMPO] Obscurité détectée")) {
+        state.darknessConfirmed = false;
+        state.darknessStartMs = performance.now();
+        return;
+      }
+      if (line.includes("[TEMPO] Lumière revenue avant 2s")) {
+        state.darknessStartMs = null;
+        state.darknessConfirmed = false;
+        resetTempoVisual();
+        return;
+      }
+
+      // 4. [ECLAIRAGE] État changé -> ALLUME / ETEINT
+      if (line.includes("[ECLAIRAGE]")) {
+        if (line.includes("ALLUME")) {
+          state.darknessStartMs = null;
+          if (!state.manualOverride) state.darknessConfirmed = true;
+          resetTempoVisual();
+        } else if (line.includes("ETEINT")) {
+          state.darknessStartMs = null;
+          state.darknessConfirmed = false;
+          resetTempoVisual();
+        }
+        renderDashboard(true);
+        return;
+      }
+
+      // 5. [CMD] Allumage forcé (interface) : ACTIVE / DESACTIVE
+      if (line.includes("[CMD]")) {
+        if (line.includes("ACTIVE") && !line.includes("DESACTIVE")) {
+          state.manualOverride = true;
+        } else if (line.includes("DESACTIVE")) {
+          state.manualOverride = false;
+        }
+        renderDashboard(true);
+      }
+    }
+
+    async function disconnectWebSerial() {
+      state.serialReading = false;
+      try {
+        if (state.serialWriter) {
+          state.serialWriter.releaseLock();
+          state.serialWriter = null;
+        }
+        if (state.serialPort) {
+          await state.serialPort.close();
+          state.serialPort = null;
+        }
+      } catch (e) {
+        // Ignore close errors
+      }
+      updateUsbConnectionUi(false);
+      logSerial("[SYSTEME] Port USB fermé — Retour au Mode Simulation.");
+    }
+
+    function updateUsbConnectionUi(isConnected) {
+      const pill = document.getElementById("connStatusPill");
+      const label = document.getElementById("connStatusLabel");
+      pill.classList.toggle("usb-on", isConnected);
+      label.textContent = isConnected ? "Connecté USB (115200 bauds)" : "Mode Simulation";
+
+      document.getElementById("headerConnectBtn").classList.toggle("hidden", isConnected);
+      document.getElementById("headerDisconnectBtn").classList.toggle("hidden", !isConnected);
+      document.getElementById("tabConnectBtn").classList.toggle("hidden", isConnected);
+      document.getElementById("tabDisconnectBtn").classList.toggle("hidden", !isConnected);
+
+      document.getElementById("usbHeadline").textContent = isConnected
+        ? "Connecté en direct à l'uPesy ESP32 (115200 bauds)"
+        : "Liaison Série USB à 115200 bauds (uPesy ESP32)";
+    }
+
+    // --- BANC DE TEST & SIMULATION ---
+    function syncSimSliders() {
+      document.getElementById("sliderTemp").value = state.temperature;
+      document.getElementById("sliderTempVal").textContent = `${state.temperature.toFixed(1)} °C`;
+      document.getElementById("sliderHum").value = state.humidity;
+      document.getElementById("sliderHumVal").textContent = `${state.humidity.toFixed(1)} %`;
+      document.getElementById("sliderCo2").value = state.co2;
+      document.getElementById("sliderCo2Val").textContent = `${Math.round(state.co2)} ppm`;
+      document.getElementById("sliderLdr").value = state.luminosity;
+      document.getElementById("sliderLdrVal").textContent = `${Math.round(state.luminosity)} / 4095`;
+    }
+
+    function onSimSliderInput() {
+      state.temperature = parseFloat(document.getElementById("sliderTemp").value);
+      state.humidity = parseFloat(document.getElementById("sliderHum").value);
+      state.co2 = parseInt(document.getElementById("sliderCo2").value, 10);
+      state.luminosity = parseInt(document.getElementById("sliderLdr").value, 10);
+      syncSimSliders();
+      evaluateLuminosityWithDelay(state.luminosity);
+      renderDashboard(true);
+    }
+
+    function applySimScenario(name) {
+      if (name === "normal") {
+        state.temperature = 22.0;
+        state.humidity = 48.0;
+        state.co2 = 620;
+        state.luminosity = 780;
+        state.manualOverride = false;
+      } else if (name === "cold") {
+        state.temperature = 14.0;
+      } else if (name === "heat") {
+        state.temperature = 32.5;
+      } else if (name === "night") {
+        state.luminosity = 120;
+      } else if (name === "day") {
+        state.luminosity = 850;
+      }
+      syncSimSliders();
+      evaluateLuminosityWithDelay(state.luminosity);
+      pushHistoryPoint();
+      renderDashboard(true);
+    }
+
+    // --- GRAPHIQUE HISTORIQUE HTML5 CANVAS ---
+    function pushHistoryPoint() {
+      state.history.push({
+        time: getTimeStr(),
+        temp: state.temperature,
+        hum: state.humidity,
+        co2: state.co2
+      });
+      if (state.history.length > 12) state.history.shift();
+      drawHistoryChart();
+    }
+
+    function drawHistoryChart() {
+      const canvas = document.getElementById("historyCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || 580;
+      const height = 185;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const gridColor = isDark ? "#1e293b" : "#e2e8f0";
+      const labelColor = isDark ? "#94a3b8" : "#64748b";
+
+      const padL = 36;
+      const padR = 44;
+      const padT = 14;
+      const padB = 24;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.font = "10px monospace";
+      ctx.fillStyle = labelColor;
+
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(width - padR, y);
+        ctx.stroke();
+
+        const tLabel = Math.round(40 - ((40 - 5) / 4) * i);
+        const cLabel = Math.round(2500 - ((2500 - 400) / 4) * i);
+        ctx.fillText(`${tLabel}°`, 4, y + 3);
+        ctx.fillText(`${cLabel}`, width - padR + 5, y + 3);
+      }
+
+      const data = state.history;
+      if (data.length < 2) return;
+      const stepX = plotW / (data.length - 1);
+
+      // CO2 (ambre, 400-2500 ppm)
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = padL + i * stepX;
+        const y = padT + plotH - ((Math.max(400, Math.min(2500, pt.co2)) - 400) / 2100) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Humidité (bleu pointillé, 0-100 %)
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = padL + i * stepX;
+        const y = padT + plotH - (Math.max(0, Math.min(100, pt.hum)) / 100) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Température (vert sarcelle, 5-40 °C)
+      ctx.strokeStyle = "#14b8a6";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        const x = padL + i * stepX;
+        const y = padT + plotH - ((Math.max(5, Math.min(40, pt.temp)) - 5) / 35) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      data.forEach((pt, i) => {
+        const x = padL + i * stepX;
+        const yT = padT + plotH - ((Math.max(5, Math.min(40, pt.temp)) - 5) / 35) * plotH;
+        ctx.fillStyle = "#14b8a6";
+        ctx.beginPath();
+        ctx.arc(x, yT, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (i === 0 || i === data.length - 1 || i % 2 === 0) {
+          ctx.fillStyle = labelColor;
+          ctx.fillText(pt.time.slice(3), x - 12, height - 6);
+        }
+      });
+    }
+
+    // --- INITIALISATION ---
+    window.addEventListener("resize", drawHistoryChart);
+    window.addEventListener("DOMContentLoaded", () => {
+      syncSimSliders();
+      updateCountdownUi();
+      renderDashboard(true);
+      drawHistoryChart();
+      logSerial("[PRET] Clique sur « Connecter l'ESP32 en USB » pour afficher les mesures SCD30 toutes les 10 s.");
+    });
+  </script>
+</body>
+</html>
