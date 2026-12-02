@@ -30,6 +30,9 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 | Capteur pouls KY-039 (S) | GPIO 34 | ADC1_CH6 (12 bits), alimentation 3,3 V |
 | Capteur temp. DS18B20 (DATA) | GPIO 32 | Bus 1-Wire (secours), pull-up 4,7 kΩ vers 3,3 V |
 
+### Branchements à partir du 2/12
+!(Branchement actuel)[assets/wiring_v1.svg]
+
 ## Routes HTTP (port 80)
 
 | Méthode | Route | Description |
