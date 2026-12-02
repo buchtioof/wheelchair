@@ -11,6 +11,7 @@
 #include "wifi_config.h"
 #include "fall_detection.h"
 #include "history_storage.h"
+#include "cardio_monitor.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -134,6 +135,145 @@ static esp_err_t history_get_handler(httpd_req_t *req) {
 
     /* Termine la reponse HTTP chunked */
     return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+/* GET /api/cardio: Donnees pouls, temperature, seuils et alertes cardio */
+static esp_err_t cardio_data_handler(httpd_req_t *req) {
+    cardio_snapshot_t snap;
+    cardio_monitor_get_snapshot(&snap);
+
+    char json[320];
+    int len = snprintf(
+        json,
+        sizeof(json),
+        "{"
+        "\"bpm\":%d,"
+        "\"doigt\":%s,"
+        "\"pouls_pret\":%s,"
+        "\"temp_prete\":%s,"
+        "\"temp\":%.1f,"
+        "\"pmin\":%d,"
+        "\"pmax\":%d,"
+        "\"tmin\":%.1f,"
+        "\"tmax\":%.1f,"
+        "\"alerte_confirmee\":%s,"
+        "\"verif_alerte\":%s"
+        "}",
+        snap.bpm,
+        snap.doigt ? "true" : "false",
+        snap.pouls_pret ? "true" : "false",
+        snap.temp_prete ? "true" : "false",
+        snap.temp,
+        snap.pmin,
+        snap.pmax,
+        snap.tmin,
+        snap.tmax,
+        snap.alerte_confirmee ? "true" : "false",
+        snap.verif_alerte ? "true" : "false"
+    );
+
+    if (len < 0) {
+        httpd_resp_send_500(req);
+        return ESP_FAIL;
+    }
+
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, json, len);
+}
+
+static bool extract_json_float(const char *body, const char *key, float *out_val) {
+    char pattern[32];
+    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+    const char *p = strstr(body, pattern);
+    if (p == NULL) {
+        return false;
+    }
+    p = strchr(p + strlen(pattern), ':');
+    if (p == NULL) {
+        return false;
+    }
+    p++;
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    char *endptr = NULL;
+    float v = strtof(p, &endptr);
+    if (endptr == p) {
+        return false;
+    }
+    *out_val = v;
+    return true;
+}
+
+/* GET ou POST /api/seuils: Met a jour les seuils cardio/temperature en RAM */
+static esp_err_t cardio_seuils_handler(httpd_req_t *req) {
+    bool has_pmin = false, has_pmax = false, has_tmin = false, has_tmax = false;
+    int pmin = 0, pmax = 0;
+    float tmin = 0.0f, tmax = 0.0f;
+
+    char query[128] = {0};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
+        char val[24];
+        if (httpd_query_key_value(query, "pmin", val, sizeof(val)) == ESP_OK) {
+            pmin = atoi(val);
+            has_pmin = true;
+        }
+        if (httpd_query_key_value(query, "pmax", val, sizeof(val)) == ESP_OK) {
+            pmax = atoi(val);
+            has_pmax = true;
+        }
+        if (httpd_query_key_value(query, "tmin", val, sizeof(val)) == ESP_OK) {
+            tmin = strtof(val, NULL);
+            has_tmin = true;
+        }
+        if (httpd_query_key_value(query, "tmax", val, sizeof(val)) == ESP_OK) {
+            tmax = strtof(val, NULL);
+            has_tmax = true;
+        }
+    }
+
+    if (req->method == HTTP_POST && req->content_len > 0 && req->content_len < 256) {
+        char body[256];
+        int received = httpd_req_recv(req, body, req->content_len);
+        if (received > 0) {
+            body[received] = '\0';
+            float tmp = 0.0f;
+            if (!has_pmin && extract_json_float(body, "pmin", &tmp)) {
+                pmin = (int)tmp;
+                has_pmin = true;
+            }
+            if (!has_pmax && extract_json_float(body, "pmax", &tmp)) {
+                pmax = (int)tmp;
+                has_pmax = true;
+            }
+            if (!has_tmin && extract_json_float(body, "tmin", &tmp)) {
+                tmin = tmp;
+                has_tmin = true;
+            }
+            if (!has_tmax && extract_json_float(body, "tmax", &tmp)) {
+                tmax = tmp;
+                has_tmax = true;
+            }
+        }
+    }
+
+    cardio_monitor_set_thresholds(has_pmin, pmin, has_pmax, pmax, has_tmin, tmin, has_tmax, tmax);
+
+    cardio_snapshot_t snap;
+    cardio_monitor_get_snapshot(&snap);
+
+    char resp[160];
+    int len = snprintf(
+        resp,
+        sizeof(resp),
+        "{\"succes\":true,\"pmin\":%d,\"pmax\":%d,\"tmin\":%.1f,\"tmax\":%.1f}",
+        snap.pmin, snap.pmax, snap.tmin, snap.tmax
+    );
+
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, resp, len);
 }
 
 /* POST /api/historique/reset: Reinitialise l'historique (NVS) */
@@ -313,7 +453,7 @@ void start_http_server(void *pvParameters) {
 
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = 80;
-    config.max_uri_handlers = 12;
+    config.max_uri_handlers = 14;
     config.stack_size = 8192;
     config.uri_match_fn = httpd_uri_match_wildcard;
 
@@ -333,6 +473,16 @@ void start_http_server(void *pvParameters) {
         const httpd_uri_t api_history_reset_uri = {
             .uri = "/api/historique/reset", .method = HTTP_POST, .handler = history_reset_handler, .user_ctx = NULL
         };
+        /* API constantes vitales (cardio & temperature) */
+        const httpd_uri_t api_cardio_uri = {
+            .uri = "/api/cardio", .method = HTTP_GET, .handler = cardio_data_handler, .user_ctx = NULL
+        };
+        const httpd_uri_t api_seuils_get_uri = {
+            .uri = "/api/seuils", .method = HTTP_GET, .handler = cardio_seuils_handler, .user_ctx = NULL
+        };
+        const httpd_uri_t api_seuils_post_uri = {
+            .uri = "/api/seuils", .method = HTTP_POST, .handler = cardio_seuils_handler, .user_ctx = NULL
+        };
         /* API GPS existante */
         const httpd_uri_t gps_data_uri = {
             .uri = "/gps", .method = HTTP_GET, .handler = gps_data_handler, .user_ctx = NULL
@@ -349,11 +499,14 @@ void start_http_server(void *pvParameters) {
         httpd_register_uri_handler(server, &api_data_uri);
         httpd_register_uri_handler(server, &api_history_uri);
         httpd_register_uri_handler(server, &api_history_reset_uri);
+        httpd_register_uri_handler(server, &api_cardio_uri);
+        httpd_register_uri_handler(server, &api_seuils_get_uri);
+        httpd_register_uri_handler(server, &api_seuils_post_uri);
         httpd_register_uri_handler(server, &gps_data_uri);
         httpd_register_uri_handler(server, &gps_post_uri);
         httpd_register_uri_handler(server, &options_uri);
 
-        ESP_LOGI(HTTP_TAG, "Serveur web demarre (/, /api/data, /api/historique, /api/historique/reset, /gps).");
+        ESP_LOGI(HTTP_TAG, "Serveur web demarre (/, /api/data, /api/historique, /api/historique/reset, /api/cardio, /api/seuils, /gps).");
     } else {
         ESP_LOGE(HTTP_TAG, "Echec demarrage serveur HTTP.");
         http_server_started = false;

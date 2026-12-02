@@ -5,8 +5,10 @@ idf_component_register(
         "uart_read.c"
         "http_server.c"
         "imu_sensors.c"
+        "i2c_bus.c"
         "history_storage.c"
         "fall_detection.c"
+        "cardio_monitor.c"
     INCLUDE_DIRS "include"
     EMBED_TXTFILES "web/index.html"
 )

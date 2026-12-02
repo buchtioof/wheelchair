@@ -1,8 +1,8 @@
-# Fauteuil roulant connecté (GPS + Détection de chute)
+# Fauteuil roulant connecté (GPS + Détection de chute + Constantes vitales)
 
 Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 
-- **Suivi GPS (UART1 / NMEA)** basé sur [GPS_ESP32](https://github.com/johannajes/GPS_ESP32/tree/main) et compatible avec le site ReactJS [wheelchair_web](https://github.com/buchtioof/wheelchair_web) (`/gps`).
+- **Suivi GPS (UART1 / NMEA)** basé sur [GPS_ESP32](https://github.com/johannajes/GPS_ESP32/tree/main).
 - **Détection de chute complète (IMU I2C FXOS8700 + FXAS21002C)** portée depuis le [fall-detection de Ascafun](https://github.com/buchtioof/wheelchair/tree/fall-detection) :
   - Détection par **basculement prolongé** (> 45° avant/arrière ou latéral pendant > 2 s).
   - Détection par **choc suivi d'immobilité** (> 3 g puis immobilité ≥ 2 s dans une fenêtre de 5 s).
@@ -10,7 +10,11 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
   - **Réarmement manuel** en envoyant `r` sur le moniteur série.
   - **Signalisation locale** : LED rouge (GPIO 26) + buzzer 2000 Hz via PWM LEDC (GPIO 25).
   - **Historique persistant** des 50 derniers incidents en **NVS** (partition `nvs` de la table par défaut, conservé après redémarrage).
-  - **Interface web unifiée embarquée** (`main/web/index.html`) regroupant sur un même tableau de bord la **carte Leaflet GPS + Geofencing** (issue de `wheelchair_web`), la **jauge & visualisation dynamique d'inclinaison**, les **mesures IMU** et l'**historique des chutes** (`/`, `/api/data`, `/api/historique`, `/api/historique/reset`, `/gps`).
+- **Surveillance des constantes vitales (Pouls & Température)** portée depuis le [bpm-detector de Mascarade](https://github.com/buchtioof/wheelchair/tree/bpm-detector) :
+  - **Pouls (KY-039 sur ADC1 GPIO 34)** : échantillonnage 20 ms anti-scintillement 50/100 Hz et validation de régularité cardiaque.
+  - **Température (MLX90614 I2C `0x5A` + secours DS18B20 1-Wire sur GPIO 32)** : détection présence peau, conversion peau → corps et filtre médian.
+  - **Confirmation d'alerte sur 5 s** (anti-fausse alerte) avec seuils configurables en RAM (`/api/seuils`).
+- **Interface web unifiée embarquée** (`main/web/index.html`) regroupant sur un même tableau de bord la **carte Leaflet GPS + Geofencing**, la **jauge & visualisation dynamique d'inclinaison**, les **mesures IMU**, les **constantes vitales + seuils** et l'**historique des chutes** (`/`, `/api/data`, `/api/historique`, `/api/historique/reset`, `/api/cardio`, `/api/seuils`, `/gps`).
 
 ## Brochage ESP32
 
@@ -19,32 +23,37 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 | GPS RX (vers TX du module GPS) | GPIO 4 | UART1, 9600 bauds |
 | GPS TX (vers RX du module GPS) | GPIO 5 | UART1, 9600 bauds |
 | LED Fix GPS | GPIO 18 | Allumée lorsqu'un fix GPS valide est reçu |
-| I2C SDA (FXOS8700 + FXAS21002C) | GPIO 21 | 100 kHz, adresses `0x1F` et `0x21` |
-| I2C SCL (FXOS8700 + FXAS21002C) | GPIO 22 | 100 kHz |
+| I2C SDA (bus partagé) | GPIO 21 | 100 kHz — FXOS8700 (`0x1F`), FXAS21002C (`0x21`), MLX90614 (`0x5A`) |
+| I2C SCL (bus partagé) | GPIO 22 | 100 kHz (partagé entre IMU et MLX90614) |
 | Buzzer alerte chute | GPIO 25 | Signal PWM 2000 Hz (LEDC) |
 | LED rouge alerte chute | GPIO 26 | Fixe en alerte, clignote (200 ms) si capteur IMU absent |
+| Capteur pouls KY-039 (S) | GPIO 34 | ADC1_CH6 (12 bits), alimentation 3,3 V |
+| Capteur temp. DS18B20 (DATA) | GPIO 32 | Bus 1-Wire (secours), pull-up 4,7 kΩ vers 3,3 V |
 
 ## Routes HTTP (port 80)
 
 | Méthode | Route | Description |
 |---|---|---|
-| `GET` | `/` | Interface web de surveillance et détection de chute (`main/web/index.html`) |
+| `GET` | `/` | Interface web de surveillance unifiée (`main/web/index.html`) |
 | `GET` | `/api/data` | Mesures IMU temps réel (`angle_deg`, `angle_lateral_deg`, `acceleration_g`, `rotation_dps`, `alerte_active`, `etat`) |
 | `GET` | `/api/historique` | Tableau JSON des incidents enregistrés en NVS |
 | `POST` | `/api/historique/reset` | Efface l'historique des incidents |
+| `GET` | `/api/cardio` | Mesures pouls/température, seuils et état d'alerte (`bpm`, `doigt`, `temp`, `pmin`, `pmax`, `tmin`, `tmax`, `alerte_confirmee`, `verif_alerte`) |
+| `GET` / `POST` | `/api/seuils` | Met à jour les seuils médicaux en RAM (`pmin`, `pmax`, `tmin`, `tmax`) |
 | `GET` | `/gps` | Identifiant de session et historique des coordonnées GPS |
 | `POST` | `/gps` | Injection manuelle d'une coordonnée `{"latitude": ..., "longitude": ...}` |
 | `OPTIONS` | `/*` | Pré-requêtes CORS |
 
 ## Configuration
 
-1. **Wi-Fi** : copier `main/include/wifi_credentials.h.exemple` vers `main/include/wifi_credentials.h` et renseigner `SECRET_WIFI_SSID` et `SECRET_WIFI_PASSWORD`.
+1. **Wi-Fi** : copier `main/include/wifi_credentials.h.example` vers `main/include/wifi_credentials.h` et renseigner `SECRET_WIFI_SSID` et `SECRET_WIFI_PASSWORD`.
 2. **Détection de chute** : adapter si besoin les seuils ou broches dans `main/include/fall_config.h`.
+3. **Cardio & température** : adapter si besoin les broches, constantes de calibration ou seuils par défaut dans `main/include/cardio_config.h`.
 
 ## Compilation et flash (ESP-IDF)
 
 ```bash
 idf.py set-target esp32
 idf.py build
-idf.py -p /dev/ttyUSB0 flash monitor
+idf.py flash monitor
 ```

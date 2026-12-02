@@ -5,5 +5,7 @@
 #include "http_server.h"
 #include "fall_detection.h"
 #include "history_storage.h"
+#include "i2c_bus.h"
+#include "cardio_monitor.h"
 
 #endif /* APP_MAIN_H */

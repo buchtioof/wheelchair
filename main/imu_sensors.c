@@ -1,20 +1,12 @@
 #include "imu_sensors.h"
 #include "fall_config.h"
+#include "i2c_bus.h"
 
 #include <stdbool.h>
 #include <stddef.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "esp_idf_version.h"
 #include "esp_log.h"
-
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0)
-#include "driver/i2c_master.h"
-#define IMU_USE_NEW_I2C_DRIVER 1
-#else
-#include "driver/i2c.h"
-#define IMU_USE_NEW_I2C_DRIVER 0
-#endif
 
 static const char *IMU_TAG = "IMU";
 
@@ -45,114 +37,53 @@ static const char *IMU_TAG = "IMU";
 
 static bool s_bus_initialized = false;
 
-#if IMU_USE_NEW_I2C_DRIVER
-static i2c_master_bus_handle_t s_bus_handle = NULL;
+#if I2C_BUS_USE_NEW_DRIVER
 static i2c_master_dev_handle_t s_accel_dev = NULL;
 static i2c_master_dev_handle_t s_gyro_dev = NULL;
+#endif
 
 static esp_err_t i2c_bus_setup(void) {
     if (s_bus_initialized) {
         return ESP_OK;
     }
 
-    i2c_master_bus_config_t bus_cfg = {
-        .i2c_port = IMU_I2C_PORT,
-        .sda_io_num = IMU_I2C_SDA_GPIO,
-        .scl_io_num = IMU_I2C_SCL_GPIO,
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .glitch_ignore_cnt = 7,
-        .flags.enable_internal_pullup = true,
-    };
-
-    esp_err_t err = i2c_new_master_bus(&bus_cfg, &s_bus_handle);
+    esp_err_t err = i2c_bus_init();
     if (err != ESP_OK) {
-        ESP_LOGE(IMU_TAG, "Echec creation bus I2C: %s", esp_err_to_name(err));
         return err;
     }
 
-    i2c_device_config_t accel_cfg = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = FXOS8700_I2C_ADDR,
-        .scl_speed_hz = IMU_I2C_FREQ_HZ,
-    };
-    err = i2c_master_bus_add_device(s_bus_handle, &accel_cfg, &s_accel_dev);
+#if I2C_BUS_USE_NEW_DRIVER
+    err = i2c_bus_add_device(FXOS8700_I2C_ADDR, IMU_I2C_FREQ_HZ, &s_accel_dev);
     if (err != ESP_OK) {
-        ESP_LOGE(IMU_TAG, "Echec ajout FXOS8700 sur I2C: %s", esp_err_to_name(err));
         return err;
     }
 
-    i2c_device_config_t gyro_cfg = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = FXAS21002C_I2C_ADDR,
-        .scl_speed_hz = IMU_I2C_FREQ_HZ,
-    };
-    err = i2c_master_bus_add_device(s_bus_handle, &gyro_cfg, &s_gyro_dev);
+    err = i2c_bus_add_device(FXAS21002C_I2C_ADDR, IMU_I2C_FREQ_HZ, &s_gyro_dev);
     if (err != ESP_OK) {
-        ESP_LOGE(IMU_TAG, "Echec ajout FXAS21002C sur I2C: %s", esp_err_to_name(err));
         return err;
     }
+#endif
 
     s_bus_initialized = true;
     return ESP_OK;
 }
 
-static esp_err_t i2c_write_reg(uint8_t dev_addr, uint8_t reg, uint8_t val) {
-    i2c_master_dev_handle_t dev = (dev_addr == FXOS8700_I2C_ADDR) ? s_accel_dev : s_gyro_dev;
-    uint8_t tx[2] = { reg, val };
-    return i2c_master_transmit(dev, tx, sizeof(tx), IMU_I2C_TIMEOUT_MS);
-}
-
-static esp_err_t i2c_read_regs(uint8_t dev_addr, uint8_t reg, uint8_t *buf, size_t len) {
-    i2c_master_dev_handle_t dev = (dev_addr == FXOS8700_I2C_ADDR) ? s_accel_dev : s_gyro_dev;
-    return i2c_master_transmit_receive(dev, &reg, 1, buf, len, IMU_I2C_TIMEOUT_MS);
-}
-
-#else /* Legacy driver/i2c.h (ESP-IDF 4.4 / 5.0 / 5.1) */
-
-static esp_err_t i2c_bus_setup(void) {
-    if (s_bus_initialized) {
-        return ESP_OK;
-    }
-
-    i2c_config_t conf = {
-        .mode = I2C_MODE_MASTER,
-        .sda_io_num = IMU_I2C_SDA_GPIO,
-        .scl_io_num = IMU_I2C_SCL_GPIO,
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master.clk_speed = IMU_I2C_FREQ_HZ,
-    };
-
-    esp_err_t err = i2c_param_config(IMU_I2C_PORT, &conf);
-    if (err != ESP_OK) {
-        ESP_LOGE(IMU_TAG, "Echec configuration I2C: %s", esp_err_to_name(err));
-        return err;
-    }
-
-    err = i2c_driver_install(IMU_I2C_PORT, conf.mode, 0, 0, 0);
-    if (err != ESP_OK) {
-        ESP_LOGE(IMU_TAG, "Echec installation driver I2C: %s", esp_err_to_name(err));
-        return err;
-    }
-
-    s_bus_initialized = true;
-    return ESP_OK;
+static i2c_dev_ref_t get_dev_ref(uint8_t dev_addr) {
+#if I2C_BUS_USE_NEW_DRIVER
+    return (dev_addr == FXOS8700_I2C_ADDR) ? s_accel_dev : s_gyro_dev;
+#else
+    return dev_addr;
+#endif
 }
 
 static esp_err_t i2c_write_reg(uint8_t dev_addr, uint8_t reg, uint8_t val) {
     uint8_t tx[2] = { reg, val };
-    return i2c_master_write_to_device(
-        IMU_I2C_PORT, dev_addr, tx, sizeof(tx), pdMS_TO_TICKS(IMU_I2C_TIMEOUT_MS)
-    );
+    return i2c_bus_write(get_dev_ref(dev_addr), tx, sizeof(tx), IMU_I2C_TIMEOUT_MS);
 }
 
 static esp_err_t i2c_read_regs(uint8_t dev_addr, uint8_t reg, uint8_t *buf, size_t len) {
-    return i2c_master_write_read_device(
-        IMU_I2C_PORT, dev_addr, &reg, 1, buf, len, pdMS_TO_TICKS(IMU_I2C_TIMEOUT_MS)
-    );
+    return i2c_bus_write_read(get_dev_ref(dev_addr), &reg, 1, buf, len, IMU_I2C_TIMEOUT_MS);
 }
-
-#endif /* IMU_USE_NEW_I2C_DRIVER */
 
 static esp_err_t fxos8700_init(void) {
     uint8_t who_am_i = 0;

@@ -125,6 +125,11 @@ main {
   display: flex;
 }
 
+.alert-banner.warning {
+  background: #78350f;
+  border-color: #f59e0b;
+}
+
 /* Grille principale du dashboard commun */
 .dashboard-grid {
   display: grid;
@@ -430,6 +435,21 @@ main {
   color: var(--text);
 }
 
+.cardio-thresholds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 16px;
+}
+
+.cardio-feedback {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  min-height: 1.2em;
+}
+
 /* Historique des incidents */
 .history-header {
   display: flex;
@@ -511,6 +531,10 @@ main {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .cardio-thresholds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>
 </head>
@@ -521,7 +545,7 @@ main {
   <div class="header-inner">
     <div class="brand">
       <h1>Fauteuil roulant connecté</h1>
-      <p>Surveillance d'inclinaison, détection de chute et localisation GPS</p>
+      <p>Surveillance d'inclinaison, détection de chute, constantes vitales et localisation GPS</p>
     </div>
     <div class="connection-bar">
       <div class="status-chip" id="chipEsp">
@@ -531,6 +555,10 @@ main {
       <div class="status-chip" id="chipGps">
         <span class="status-dot" id="dotGps"></span>
         <span id="gpsStatus">GPS en attente...</span>
+      </div>
+      <div class="status-chip" id="chipCardio">
+        <span class="status-dot" id="dotCardio"></span>
+        <span id="cardioStatus">Cardio en attente...</span>
       </div>
     </div>
   </div>
@@ -545,6 +573,9 @@ main {
     </div>
     <div class="alert-banner" id="geofenceAlertBanner">
       <span id="geofenceAlertText">ALERTE : Capteur hors de la zone "Zone Sécurisée"</span>
+    </div>
+    <div class="alert-banner" id="cardioAlertBanner">
+      <span id="cardioAlertText">ALERTE CARDIO : Anomalie détectée</span>
     </div>
   </div>
 
@@ -687,6 +718,57 @@ main {
     </section>
 
   </div>
+
+  <!-- Constantes vitales (Pouls & Température) -->
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>Constantes vitales (Pouls &amp; Température)</h2>
+        <p class="panel-subtitle">Capteur optique KY-039 (anti-50/100 Hz) + température MLX90614 / DS18B20 avec confirmation 5 s</p>
+      </div>
+    </div>
+
+    <div class="status-box" style="margin-bottom: 16px;">
+      <span class="status-label">État médical</span>
+      <p id="cardioStateLabel" style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--accent);">EN ATTENTE</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <span>Pouls</span>
+        <strong id="cardioBpm">-- bpm</strong>
+      </div>
+      <div class="stat">
+        <span>Température corporelle</span>
+        <strong id="cardioTemp">-- °C</strong>
+      </div>
+      <div class="stat">
+        <span>Présence capteur</span>
+        <strong id="cardioFinger">Aucun doigt</strong>
+      </div>
+    </div>
+
+    <form class="cardio-thresholds" onsubmit="event.preventDefault(); appliquerSeuilsCardio();">
+      <div class="field">
+        <label for="pminInput">Pouls min (BPM)</label>
+        <input id="pminInput" type="number" min="20" max="200" step="1" value="50">
+      </div>
+      <div class="field">
+        <label for="pmaxInput">Pouls max (BPM)</label>
+        <input id="pmaxInput" type="number" min="30" max="240" step="1" value="120">
+      </div>
+      <div class="field">
+        <label for="tminInput">Temp min (°C)</label>
+        <input id="tminInput" type="number" min="30" max="42" step="0.1" value="35.0">
+      </div>
+      <div class="field">
+        <label for="tmaxInput">Temp max (°C)</label>
+        <input id="tmaxInput" type="number" min="32" max="43" step="0.1" value="38.0">
+      </div>
+      <button class="btn btn-primary" type="submit">Appliquer les seuils</button>
+    </form>
+    <p class="cardio-feedback" id="seuilsFeedback"></p>
+  </section>
 
   <!-- Historique des incidents (pleine largeur) -->
   <section class="panel">
@@ -1220,15 +1302,147 @@ document.getElementById('fenceRadius').addEventListener('input', (e) => {
   checkGeofence();
 });
 
+/* ============================================================================
+ * 3. Constantes vitales : Pouls & Température (/api/cardio & /api/seuils)
+ * ============================================================================ */
+
+let cardioThresholdsSynced = false;
+
+function cardioInputFocused() {
+  const active = document.activeElement;
+  return active && ['pminInput', 'pmaxInput', 'tminInput', 'tmaxInput'].includes(active.id);
+}
+
+async function actualiserCardio() {
+  const statusEl = document.getElementById('cardioStatus');
+  const dotEl = document.getElementById('dotCardio');
+  const stateLabelEl = document.getElementById('cardioStateLabel');
+  const banner = document.getElementById('cardioAlertBanner');
+  const bannerText = document.getElementById('cardioAlertText');
+
+  try {
+    const reponse = await fetch('/api/cardio');
+    if (!reponse.ok) throw new Error('Cardio indisponible');
+
+    const data = await reponse.json();
+
+    if (!cardioThresholdsSynced || !cardioInputFocused()) {
+      document.getElementById('pminInput').value = data.pmin;
+      document.getElementById('pmaxInput').value = data.pmax;
+      document.getElementById('tminInput').value = Number(data.tmin).toFixed(1);
+      document.getElementById('tmaxInput').value = Number(data.tmax).toFixed(1);
+      cardioThresholdsSynced = true;
+    }
+
+    const bpmEl = document.getElementById('cardioBpm');
+    if (data.pouls_pret && data.bpm > 0) {
+      bpmEl.textContent = `${data.bpm} bpm`;
+    } else if (data.doigt_pouls) {
+      bpmEl.textContent = 'Mesure...';
+    } else {
+      bpmEl.textContent = '-- bpm';
+    }
+
+    const tempEl = document.getElementById('cardioTemp');
+    if (data.temp_prete && Number(data.temp) > 0) {
+      tempEl.textContent = `${Number(data.temp).toFixed(1)} °C`;
+    } else if (data.doigt_temp) {
+      tempEl.textContent = 'Mesure...';
+    } else {
+      tempEl.textContent = '-- °C';
+    }
+
+    const fingerEl = document.getElementById('cardioFinger');
+    if (data.doigt) {
+      fingerEl.textContent = 'Doigt détecté';
+      fingerEl.style.color = '#22c55e';
+    } else if (data.doigt_pouls || data.doigt_temp) {
+      fingerEl.textContent = 'Stabilisation...';
+      fingerEl.style.color = '#f59e0b';
+    } else {
+      fingerEl.textContent = 'Aucun doigt';
+      fingerEl.style.color = '#94a3b8';
+    }
+
+    if (data.alerte_confirmee) {
+      stateLabelEl.textContent = 'ALERTE CONFIRMÉE';
+      stateLabelEl.style.color = '#ef4444';
+      statusEl.textContent = 'Alerte cardio';
+      statusEl.style.color = '#ef4444';
+      dotEl.style.background = '#ef4444';
+
+      bannerText.textContent = `ALERTE CARDIO CONFIRMÉE (5 s) : Pouls ${data.bpm} bpm | Temp ${Number(data.temp).toFixed(1)} °C`;
+      banner.classList.remove('warning');
+      banner.classList.add('visible');
+    } else if (data.verif_alerte) {
+      stateLabelEl.textContent = 'VÉRIFICATION (5 s)';
+      stateLabelEl.style.color = '#f59e0b';
+      statusEl.textContent = 'Vérification...';
+      statusEl.style.color = '#f59e0b';
+      dotEl.style.background = '#f59e0b';
+
+      bannerText.textContent = `VÉRIFICATION CARDIO (5 s) : Anomalie détectée (Pouls ${data.bpm} bpm, Temp ${Number(data.temp).toFixed(1)} °C)`;
+      banner.classList.add('warning', 'visible');
+    } else if (data.doigt) {
+      stateLabelEl.textContent = 'NORMAL';
+      stateLabelEl.style.color = '#22c55e';
+      statusEl.textContent = 'Cardio actif';
+      statusEl.style.color = '#22c55e';
+      dotEl.style.background = '#22c55e';
+      banner.classList.remove('visible', 'warning');
+    } else if (data.doigt_pouls || data.doigt_temp) {
+      stateLabelEl.textContent = 'MESURE EN COURS';
+      stateLabelEl.style.color = '#f59e0b';
+      statusEl.textContent = 'Mesure en cours...';
+      statusEl.style.color = '#f59e0b';
+      dotEl.style.background = '#f59e0b';
+      banner.classList.remove('visible', 'warning');
+    } else {
+      stateLabelEl.textContent = 'EN ATTENTE';
+      stateLabelEl.style.color = '#38bdf8';
+      statusEl.textContent = 'Cardio en attente';
+      statusEl.style.color = '#94a3b8';
+      dotEl.style.background = '#38bdf8';
+      banner.classList.remove('visible', 'warning');
+    }
+  } catch (erreur) {
+    statusEl.textContent = 'Cardio indisponible';
+    statusEl.style.color = '#ef4444';
+    dotEl.style.background = '#ef4444';
+  }
+}
+
+async function appliquerSeuilsCardio() {
+  const feedbackEl = document.getElementById('seuilsFeedback');
+  const pmin = document.getElementById('pminInput').value;
+  const pmax = document.getElementById('pmaxInput').value;
+  const tmin = document.getElementById('tminInput').value;
+  const tmax = document.getElementById('tmaxInput').value;
+
+  const params = new URLSearchParams({ pmin, pmax, tmin, tmax });
+  try {
+    const reponse = await fetch(`/api/seuils?${params.toString()}`, { method: 'POST' });
+    if (!reponse.ok) throw new Error('Erreur seuils');
+    feedbackEl.textContent = `Seuils appliqués : Pouls [${pmin}–${pmax}] bpm, Temp [${tmin}–${tmax}] °C.`;
+    feedbackEl.style.color = '#22c55e';
+    await actualiserCardio();
+  } catch (erreur) {
+    feedbackEl.textContent = 'Impossible de mettre à jour les seuils.';
+    feedbackEl.style.color = '#ef4444';
+  }
+}
+
 /* Initialisation globale */
 initMap();
 actualiserInterface();
 actualiserHistorique();
 actualiserGps();
+actualiserCardio();
 
 setInterval(actualiserInterface, 250);
 setInterval(actualiserHistorique, 5000);
 setInterval(actualiserGps, 5000);
+setInterval(actualiserCardio, 1000);
 </script>
 
 </body>
