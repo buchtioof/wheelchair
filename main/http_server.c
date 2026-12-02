@@ -3,26 +3,42 @@
 #include "esp_netif.h"
 #include "nvs_flash.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "esp_http_server.h"
 #include "http_server.h"
 #include "uart_read.h"
 #include "wifi_config.h"
+#include "fall_detection.h"
+#include "history_storage.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define HTTP_TAG "HTTP"
 #define MAX_COORDINATES 100
 
+/* Page HTML embarquee depuis main/web/index.html (via EMBED_TXTFILES) */
+extern const uint8_t index_html_start[] asm("_binary_index_html_start");
+extern const uint8_t index_html_end[]   asm("_binary_index_html_end");
+
 static float latitude[MAX_COORDINATES];
 static float longitude[MAX_COORDINATES];
 static float speed[MAX_COORDINATES];
 static int coord_count = 0;
+static SemaphoreHandle_t s_gps_mutex = NULL;
 
-// Identifiant unique réinitialisé à chaque démarrage
+/* Identifiant unique reinitialise a chaque demarrage */
 static int session_id = 0;
 
 void update_gps_data(float new_lat, float new_lon, float new_speed) {
+    if (s_gps_mutex == NULL) {
+        s_gps_mutex = xSemaphoreCreateMutex();
+    }
+    if (s_gps_mutex != NULL) {
+        xSemaphoreTake(s_gps_mutex, portMAX_DELAY);
+    }
+
     if (coord_count >= MAX_COORDINATES) {
         for (int i = 1; i < MAX_COORDINATES; i++) {
             latitude[i - 1] = latitude[i];
@@ -35,55 +51,170 @@ void update_gps_data(float new_lat, float new_lon, float new_speed) {
     longitude[coord_count] = new_lon;
     speed[coord_count] = new_speed;
     coord_count++;
+
+    if (s_gps_mutex != NULL) {
+        xSemaphoreGive(s_gps_mutex);
+    }
 }
 
-esp_err_t cors_options_handler(httpd_req_t *req) {
+static void set_cors_headers(httpd_req_t *req) {
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type");
+}
+
+esp_err_t cors_options_handler(httpd_req_t *req) {
+    set_cors_headers(req);
     httpd_resp_send(req, "", 0);
     return ESP_OK;
 }
 
-// GET: Renvoie le session_id et le tableau des coordonnées au format JSON
+/* GET /: Interface web de surveillance et detection de chute */
+static esp_err_t index_html_handler(httpd_req_t *req) {
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
+    return httpd_resp_send(req, (const char *)index_html_start, HTTPD_RESP_USE_STRLEN);
+}
+
+/* GET /api/data: Donnees capteurs IMU et etat de detection de chute */
+static esp_err_t fall_data_handler(httpd_req_t *req) {
+    fall_telemetry_t snap;
+    fall_detection_get_snapshot(&snap);
+
+    char json[256];
+    int len = snprintf(
+        json,
+        sizeof(json),
+        "{"
+        "\"angle_deg\":%.2f,"
+        "\"angle_lateral_deg\":%.2f,"
+        "\"acceleration_g\":%.2f,"
+        "\"rotation_dps\":%.2f,"
+        "\"alerte_active\":%s,"
+        "\"etat\":\"%s\""
+        "}",
+        snap.angle_deg,
+        snap.angle_lateral_deg,
+        snap.acceleration_g,
+        snap.rotation_dps,
+        snap.alerte_active ? "true" : "false",
+        snap.etat
+    );
+
+    if (len < 0) {
+        httpd_resp_send_500(req);
+        return ESP_FAIL;
+    }
+
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, json, len);
+}
+
+static esp_err_t send_history_chunk_cb(const char *data, size_t len, void *ctx) {
+    httpd_req_t *req = (httpd_req_t *)ctx;
+    return httpd_resp_send_chunk(req, data, (ssize_t)len);
+}
+
+/* GET /api/historique: Historique JSON des chutes et fausses alertes */
+static esp_err_t history_get_handler(httpd_req_t *req) {
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+
+    if (!history_storage_is_available()) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        const char *err_json = "{\"erreur\":\"Historique indisponible\"}";
+        return httpd_resp_send(req, err_json, HTTPD_RESP_USE_STRLEN);
+    }
+
+    esp_err_t err = history_storage_stream_json(send_history_chunk_cb, req);
+    if (err != ESP_OK) {
+        ESP_LOGE(HTTP_TAG, "Erreur lors de l'envoi de l'historique.");
+        return err;
+    }
+
+    /* Termine la reponse HTTP chunked */
+    return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+/* POST /api/historique/reset: Reinitialise le fichier historique */
+static esp_err_t history_reset_handler(httpd_req_t *req) {
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+
+    if (!history_storage_is_available()) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        const char *err_json = "{\"erreur\":\"Historique indisponible\"}";
+        return httpd_resp_send(req, err_json, HTTPD_RESP_USE_STRLEN);
+    }
+
+    if (history_storage_reset() != ESP_OK) {
+        httpd_resp_set_status(req, "500 Internal Server Error");
+        const char *err_json = "{\"erreur\":\"Suppression impossible\"}";
+        return httpd_resp_send(req, err_json, HTTPD_RESP_USE_STRLEN);
+    }
+
+    ESP_LOGI(HTTP_TAG, "Historique reinitialise depuis le site.");
+    const char *ok_json = "{\"succes\":true,\"message\":\"Historique reinitialise\"}";
+    return httpd_resp_send(req, ok_json, HTTPD_RESP_USE_STRLEN);
+}
+
+/* GET /gps: Renvoie le session_id et le tableau des coordonnees au format JSON */
 esp_err_t gps_data_handler(httpd_req_t *req) {
     if (session_id == 0) {
         session_id = (rand() % 900000) + 100000;
     }
-    
-    int buffer_size = (coord_count > 0) ? (80 * coord_count + 64) : 128;
+
+    if (s_gps_mutex != NULL) {
+        xSemaphoreTake(s_gps_mutex, portMAX_DELAY);
+    }
+
+    int count = coord_count;
+    int buffer_size = (count > 0) ? (80 * count + 64) : 128;
     char *json_response = (char *)malloc(buffer_size);
     if (json_response == NULL) {
+        if (s_gps_mutex != NULL) {
+            xSemaphoreGive(s_gps_mutex);
+        }
         httpd_resp_send_500(req);
         return ESP_FAIL;
     }
-    
+
     char temp[80];
     snprintf(json_response, buffer_size, "{\"session_id\": %d, \"data\": [", session_id);
-    
-    for (int i = 0; i < coord_count; i++) {
-        snprintf(temp, sizeof(temp), "{\"latitude\": %.6f, \"longitude\": %.6f, \"speed\": %.2f}", 
+
+    for (int i = 0; i < count; i++) {
+        snprintf(temp, sizeof(temp), "{\"latitude\": %.6f, \"longitude\": %.6f, \"speed\": %.2f}",
                  latitude[i], longitude[i], speed[i]);
         strcat(json_response, temp);
-        if (i < coord_count - 1) strcat(json_response, ",");
+        if (i < count - 1) {
+            strcat(json_response, ",");
+        }
     }
     strcat(json_response, "]}");
-    
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+
+    if (s_gps_mutex != NULL) {
+        xSemaphoreGive(s_gps_mutex);
+    }
+
+    set_cors_headers(req);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, json_response, strlen(json_response));
     free(json_response);
     return ESP_OK;
 }
 
+/* POST /gps: Ajoute manuellement une coordonnee GPS */
 esp_err_t gps_post_handler(httpd_req_t *req) {
     char buf[128];
     int ret = httpd_req_recv(req, buf, sizeof(buf) - 1);
-    if (ret <= 0) return ESP_FAIL;
+    if (ret <= 0) {
+        return ESP_FAIL;
+    }
     buf[ret] = '\0';
     float new_lat, new_lon;
     if (sscanf(buf, "{\"latitude\": %f, \"longitude\": %f}", &new_lat, &new_lon) == 2) {
-        update_gps_data(new_lat, new_lon, 0.0);
+        update_gps_data(new_lat, new_lon, 0.0f);
+        set_cors_headers(req);
         httpd_resp_send(req, "OK", HTTPD_RESP_USE_STRLEN);
         return ESP_OK;
     }
@@ -91,7 +222,7 @@ esp_err_t gps_post_handler(httpd_req_t *req) {
     return ESP_FAIL;
 }
 
-void wifi_init_sta() {
+void wifi_init_sta(void) {
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
@@ -100,8 +231,8 @@ void wifi_init_sta() {
     ESP_ERROR_CHECK(ret);
 
     ESP_LOGI(HTTP_TAG, "Initializing Wi-Fi...");
-    esp_netif_init();
-    esp_event_loop_create_default();
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_t *sta_netif = esp_netif_create_default_wifi_sta();
 
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
@@ -119,21 +250,20 @@ void wifi_init_sta() {
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
-    ESP_LOGI(HTTP_TAG, "Connecting to Wi-Fi...");
+    ESP_LOGI(HTTP_TAG, "Connecting to Wi-Fi (%s)...", WIFI_SSID);
     while (esp_wifi_connect() != ESP_OK) {
         ESP_LOGE(HTTP_TAG, "Failed to connect, retrying...");
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
-    ESP_LOGI(HTTP_TAG, "Connected to Wi-Fi!");
 
-    // Attente de l'attribution de l'IP via DHCP et affichage dans les logs
-    esp_netif_ip_info_t ip_info;
+    /* Attente de l'attribution de l'IP via DHCP et affichage dans les logs */
+    esp_netif_ip_info_t ip_info = {0};
     int retry_count = 0;
-    while (retry_count < 10) {
+    while (retry_count < 20) {
         if (esp_netif_get_ip_info(sta_netif, &ip_info) == ESP_OK && ip_info.ip.addr != 0) {
             break;
         }
-        ESP_LOGW(HTTP_TAG, "Waiting for IP address... (%d)", retry_count + 1);
+        ESP_LOGW(HTTP_TAG, "Waiting for IP address... (%d/20)", retry_count + 1);
         vTaskDelay(pdMS_TO_TICKS(1000));
         retry_count++;
     }
@@ -148,6 +278,7 @@ void wifi_init_sta() {
 }
 
 void check_wifi_connection(void *pvParameters) {
+    (void)pvParameters;
     while (1) {
         wifi_ap_record_t ap_info;
         if (esp_wifi_sta_get_ap_info(&ap_info) != ESP_OK) {
@@ -158,38 +289,76 @@ void check_wifi_connection(void *pvParameters) {
     }
 }
 
-void start_wifi_monitor() {
+void start_wifi_monitor(void) {
     xTaskCreate(check_wifi_connection, "wifi_monitor", 3072, NULL, 5, NULL);
 }
 
 static bool http_server_started = false;
 
 void start_http_server(void *pvParameters) {
+    (void)pvParameters;
+
     if (http_server_started) {
         ESP_LOGW(HTTP_TAG, "Server already running, skipping...");
         vTaskDelete(NULL);
         return;
     }
+
     ESP_LOGI(HTTP_TAG, "Starting HTTP server...");
     http_server_started = true;
+
+    if (s_gps_mutex == NULL) {
+        s_gps_mutex = xSemaphoreCreateMutex();
+    }
+
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = 80;
+    config.max_uri_handlers = 12;
+    config.stack_size = 8192;
     config.uri_match_fn = httpd_uri_match_wildcard;
+
     httpd_handle_t server = NULL;
     if (httpd_start(&server, &config) == ESP_OK) {
-        httpd_uri_t options_uri = {
-            .uri = "/gps", .method = HTTP_OPTIONS, .handler = cors_options_handler, .user_ctx = NULL
+        /* Interface web principale (detection de chute) */
+        const httpd_uri_t index_uri = {
+            .uri = "/", .method = HTTP_GET, .handler = index_html_handler, .user_ctx = NULL
         };
-        httpd_uri_t gps_data_uri = {
+        /* API detection de chute */
+        const httpd_uri_t api_data_uri = {
+            .uri = "/api/data", .method = HTTP_GET, .handler = fall_data_handler, .user_ctx = NULL
+        };
+        const httpd_uri_t api_history_uri = {
+            .uri = "/api/historique", .method = HTTP_GET, .handler = history_get_handler, .user_ctx = NULL
+        };
+        const httpd_uri_t api_history_reset_uri = {
+            .uri = "/api/historique/reset", .method = HTTP_POST, .handler = history_reset_handler, .user_ctx = NULL
+        };
+        /* API GPS existante */
+        const httpd_uri_t gps_data_uri = {
             .uri = "/gps", .method = HTTP_GET, .handler = gps_data_handler, .user_ctx = NULL
         };
-        httpd_uri_t gps_post_uri = {
+        const httpd_uri_t gps_post_uri = {
             .uri = "/gps", .method = HTTP_POST, .handler = gps_post_handler, .user_ctx = NULL
         };
-        httpd_register_uri_handler(server, &options_uri);
+        /* CORS preflight pour toutes les routes */
+        const httpd_uri_t options_uri = {
+            .uri = "/*", .method = HTTP_OPTIONS, .handler = cors_options_handler, .user_ctx = NULL
+        };
+
+        httpd_register_uri_handler(server, &index_uri);
+        httpd_register_uri_handler(server, &api_data_uri);
+        httpd_register_uri_handler(server, &api_history_uri);
+        httpd_register_uri_handler(server, &api_history_reset_uri);
         httpd_register_uri_handler(server, &gps_data_uri);
         httpd_register_uri_handler(server, &gps_post_uri);
+        httpd_register_uri_handler(server, &options_uri);
+
+        ESP_LOGI(HTTP_TAG, "Serveur web demarre (/, /api/data, /api/historique, /api/historique/reset, /gps).");
+    } else {
+        ESP_LOGE(HTTP_TAG, "Echec demarrage serveur HTTP.");
+        http_server_started = false;
     }
+
     while (1) {
         vTaskDelay(pdMS_TO_TICKS(1000));
     }

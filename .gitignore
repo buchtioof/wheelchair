@@ -2,4 +2,5 @@ main/include/wifi_credentials.h
 build
 sdkconfig
 sdkconfig.old
+sdkconfig.defaults
 .DS_Store
