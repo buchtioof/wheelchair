@@ -3,4 +3,4 @@
 cmake_minimum_required(VERSION 3.16.0)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(gps_esp32-main)
+project(wheelchair-esp32)

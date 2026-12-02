@@ -44,13 +44,10 @@
 #define PERIODE_BOUCLE_IMU_MS    10U
 
 /* ============================================================================
- * Stockage de l'historique (partition SPIFFS)
+ * Stockage de l'historique (NVS, partition par defaut d'ESP-IDF)
  * ============================================================================ */
 
-#define HISTORY_PARTITION_LABEL "spiffs"
-#define HISTORY_BASE_PATH       "/spiffs"
-#ifndef HISTORY_FILE_PATH
-#define HISTORY_FILE_PATH       "/spiffs/historique.jsonl"
-#endif
+#define HISTORY_NVS_NAMESPACE   "historique"
+#define HISTORY_MAX_EVENTS      50      /* les plus anciens sont supprimes au-dela */
 
 #endif /* FALL_CONFIG_H */

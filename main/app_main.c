@@ -14,7 +14,7 @@ void app_main(void) {
     gpio_set_direction(LED_GPIO, GPIO_MODE_OUTPUT);
     gpio_set_level(LED_GPIO, 0); /* Eteinte par defaut */
 
-    /* Initialisation du stockage SPIFFS pour l'historique des chutes */
+    /* Initialisation du stockage NVS pour l'historique des chutes */
     history_storage_init();
 
     /* Initialisation de la detection de chute (LED rouge + buzzer + session) */

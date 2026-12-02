@@ -1,15 +1,15 @@
-# wheelchair (ESP-IDF — GPS + Détection de chute)
+# Fauteuil roulant connecté (GPS + Détection de chute)
 
 Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 
 - **Suivi GPS (UART1 / NMEA)** basé sur [GPS_ESP32](https://github.com/johannajes/GPS_ESP32/tree/main) et compatible avec le site ReactJS [wheelchair_web](https://github.com/buchtioof/wheelchair_web) (`/gps`).
-- **Détection de chute complète (IMU I2C FXOS8700 + FXAS21002C)** portée depuis `Fauteuil_Roulant.ino` :
+- **Détection de chute complète (IMU I2C FXOS8700 + FXAS21002C)** portée depuis le [fall-detection de Ascafun](https://github.com/buchtioof/wheelchair/tree/fall-detection) :
   - Détection par **basculement prolongé** (> 45° avant/arrière ou latéral pendant > 2 s).
   - Détection par **choc suivi d'immobilité** (> 3 g puis immobilité ≥ 2 s dans une fenêtre de 5 s).
   - Classification automatique des **fausses alertes** (redressement ≤ 10 s confirmé 300 ms) vs **redressement tardif** (> 10 s), sans annulation automatique d'un choc survenu à l'horizontale.
   - **Réarmement manuel** en envoyant `r` sur le moniteur série.
   - **Signalisation locale** : LED rouge (GPIO 26) + buzzer 2000 Hz via PWM LEDC (GPIO 25).
-  - **Historique persistant** des incidents en JSONL dans une partition **SPIFFS** (`/spiffs/historique.jsonl`).
+  - **Historique persistant** des 50 derniers incidents en **NVS** (partition `nvs` de la table par défaut, conservé après redémarrage).
   - **Interface web unifiée embarquée** (`main/web/index.html`) regroupant sur un même tableau de bord la **carte Leaflet GPS + Geofencing** (issue de `wheelchair_web`), la **jauge & visualisation dynamique d'inclinaison**, les **mesures IMU** et l'**historique des chutes** (`/`, `/api/data`, `/api/historique`, `/api/historique/reset`, `/gps`).
 
 ## Brochage ESP32
@@ -30,8 +30,8 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 |---|---|---|
 | `GET` | `/` | Interface web de surveillance et détection de chute (`main/web/index.html`) |
 | `GET` | `/api/data` | Mesures IMU temps réel (`angle_deg`, `angle_lateral_deg`, `acceleration_g`, `rotation_dps`, `alerte_active`, `etat`) |
-| `GET` | `/api/historique` | Tableau JSON des incidents enregistrés sur SPIFFS |
-| `POST` | `/api/historique/reset` | Efface le fichier `/spiffs/historique.jsonl` |
+| `GET` | `/api/historique` | Tableau JSON des incidents enregistrés en NVS |
+| `POST` | `/api/historique/reset` | Efface l'historique des incidents |
 | `GET` | `/gps` | Identifiant de session et historique des coordonnées GPS |
 | `POST` | `/gps` | Injection manuelle d'une coordonnée `{"latitude": ..., "longitude": ...}` |
 | `OPTIONS` | `/*` | Pré-requêtes CORS |
@@ -40,7 +40,6 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 
 1. **Wi-Fi** : copier `main/include/wifi_credentials.h.exemple` vers `main/include/wifi_credentials.h` et renseigner `SECRET_WIFI_SSID` et `SECRET_WIFI_PASSWORD`.
 2. **Détection de chute** : adapter si besoin les seuils ou broches dans `main/include/fall_config.h`.
-3. **Partition SPIFFS** : `partitions.csv` et `sdkconfig.defaults` définissent automatiquement une partition `spiffs` de 1 Mo (pour ESP32 Flash 4 Mo).
 
 ## Compilation et flash (ESP-IDF)
 

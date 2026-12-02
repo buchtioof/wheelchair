@@ -12,7 +12,7 @@
 typedef esp_err_t (*history_chunk_cb_t)(const char *data, size_t len, void *ctx);
 
 /**
- * @brief Verifie la presence de la partition SPIFFS et monte le systeme de fichiers.
+ * @brief Initialise la NVS et recharge l'historique sauvegarde.
  */
 bool history_storage_init(void);
 
@@ -22,7 +22,7 @@ bool history_storage_init(void);
 bool history_storage_is_available(void);
 
 /**
- * @brief Ajoute une ligne JSONL d'incident dans /spiffs/historique.jsonl.
+ * @brief Ajoute un incident a l'historique (sauvegarde en NVS).
  */
 esp_err_t history_storage_append(
     const char *session,
@@ -40,7 +40,7 @@ esp_err_t history_storage_append(
 esp_err_t history_storage_stream_json(history_chunk_cb_t send_chunk, void *ctx);
 
 /**
- * @brief Supprime le fichier d'historique.
+ * @brief Efface tout l'historique.
  */
 esp_err_t history_storage_reset(void);
 

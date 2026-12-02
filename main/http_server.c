@@ -136,7 +136,7 @@ static esp_err_t history_get_handler(httpd_req_t *req) {
     return httpd_resp_send_chunk(req, NULL, 0);
 }
 
-/* POST /api/historique/reset: Reinitialise le fichier historique */
+/* POST /api/historique/reset: Reinitialise l'historique (NVS) */
 static esp_err_t history_reset_handler(httpd_req_t *req) {
     set_cors_headers(req);
     httpd_resp_set_type(req, "application/json");
