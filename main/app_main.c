@@ -20,9 +20,6 @@ void app_main(void) {
     /* Initialisation de la detection de chute (LED rouge + buzzer + session) */
     ESP_ERROR_CHECK(fall_detection_init());
 
-    /* Preparation des files MQTT (si MQTT_ACTIF == 1 dans fall_config.h) */
-    ESP_ERROR_CHECK(mqtt_fall_init(fall_detection_get_session()));
-
     /* Demarrage immediat de la surveillance IMU et de la console 'r'
      * (fonctionne meme sans connexion Wi-Fi) */
     xTaskCreate(fall_detection_task, "fall_detection", 6144, NULL, 8, NULL);
@@ -47,8 +44,7 @@ void app_main(void) {
     uart_set_pin(UART_NUM_1, TXD2, RXD2, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
     ESP_LOGI(MAIN_TAG, "UART initialised");
 
-    /* Demarrage des taches GPS, serveur HTTP unifie et client MQTT */
+    /* Demarrage des taches GPS et serveur HTTP unifie */
     xTaskCreate(uart_task, "uart_task", 4096, NULL, 10, NULL);
     xTaskCreate(start_http_server, "start_http_server", 4096, NULL, 5, NULL);
-    mqtt_fall_start();
 }

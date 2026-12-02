@@ -1,7 +1,6 @@
 #include "fall_detection.h"
 #include "fall_config.h"
 #include "history_storage.h"
-#include "mqtt_client_task.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -59,7 +58,6 @@ static uint32_t s_instant_choc = 0;
 static uint32_t s_debut_immobilite = 0;
 static uint32_t s_instant_alerte = 0;
 static uint32_t s_debut_retour = 0;
-static uint32_t s_dernier_envoi = 0;
 static uint32_t s_dernier_affichage = 0;
 
 static const char *s_cause_alerte = "aucune";
@@ -102,23 +100,9 @@ static void signal_local(bool actif) {
 
 static void emettre_evenement(const char *etat, const char *niveau,
                               const char *cause, float angle, uint32_t now_ms) {
-    char texte[MQTT_MSG_MAX_LEN];
-
-    snprintf(
-        texte, sizeof(texte),
-        "{\"module\":\"chute\","
-        "\"incident\":\"%s-%lu\","
-        "\"uptime_ms\":%lu,"
-        "\"etat\":\"%s\","
-        "\"niveau\":\"%s\","
-        "\"cause\":\"%s\","
-        "\"angle_deg\":%.1f}",
-        s_session, (unsigned long)s_numero_incident, (unsigned long)now_ms,
-        etat, niveau, cause, angle
-    );
-
-    ESP_LOGW(FALL_TAG, "%s", texte);
-    mqtt_fall_enqueue_alert(texte);
+    ESP_LOGW(FALL_TAG, "Incident %s-%lu | etat=%s | niveau=%s | cause=%s | angle=%.1f deg | t=%lu ms",
+             s_session, (unsigned long)s_numero_incident,
+             etat, niveau, cause, angle, (unsigned long)now_ms);
 }
 
 static void declencher_locked(const char *cause, float angle, uint32_t now_ms) {
@@ -192,7 +176,6 @@ esp_err_t fall_detection_init(void) {
     s_inclinaison_observee = false;
     s_retour_en_cours = false;
     s_cause_alerte = "aucune";
-    s_dernier_envoi = 0;
     s_dernier_affichage = 0;
 
     ESP_LOGI(FALL_TAG, "Session chute initialisee : %s", s_session);
@@ -398,29 +381,6 @@ void fall_detection_process_sample(const imu_accel_t *accel, const imu_gyro_t *g
         } else {
             s_retour_en_cours = false;
         }
-    }
-
-    /* Envoi periodique des mesures JSON toutes les 5 s */
-    if (now_ms - s_dernier_envoi >= INTERVALLE_TELEMETRIE_MS) {
-        s_dernier_envoi = now_ms;
-
-        char texte[MQTT_MSG_MAX_LEN];
-        snprintf(
-            texte, sizeof(texte),
-            "{\"module\":\"chute\","
-            "\"session\":\"%s\","
-            "\"uptime_ms\":%lu,"
-            "\"angle_deg\":%.1f,"
-            "\"acceleration_g\":%.2f,"
-            "\"rotation_dps\":%.1f,"
-            "\"alerte_active\":%s}",
-            s_session, (unsigned long)now_ms, angle,
-            acceleration_g, rotation_dps,
-            s_alerte_active ? "true" : "false"
-        );
-
-        ESP_LOGI(FALL_TAG, "%s", texte);
-        mqtt_fall_enqueue_measure(texte);
     }
 
     /* Affichage console toutes les 500 ms */

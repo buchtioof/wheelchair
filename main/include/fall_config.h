@@ -40,7 +40,6 @@
 #define DELAI_REDRESSEMENT_MS   10000U
 #define DUREE_CONFIRM_RETOUR_MS 300U
 
-#define INTERVALLE_TELEMETRIE_MS 5000U
 #define INTERVALLE_AFFICHAGE_MS  500U
 #define PERIODE_BOUCLE_IMU_MS    10U
 
@@ -53,28 +52,5 @@
 #ifndef HISTORY_FILE_PATH
 #define HISTORY_FILE_PATH       "/spiffs/historique.jsonl"
 #endif
-
-/* ============================================================================
- * Configuration MQTT (passer MQTT_ACTIF a 1 lorsque votre broker est pret)
- * ============================================================================ */
-
-#ifndef MQTT_ACTIF
-#define MQTT_ACTIF              0
-#endif
-
-/* Remplacer par l'IP de votre Raspberry Pi / broker MQTT */
-#define MQTT_SERVEUR            "10.20.109.15"
-#define MQTT_PORT               1883
-
-#define MQTT_UTILISATEUR        "fauteuil"
-#define MQTT_MDP                "A_REMPLACER"
-
-#define TOPIC_MESURES           "fauteuil/01/chute/mesures"
-#define TOPIC_ALERTES           "fauteuil/01/chute/alertes"
-#define TOPIC_STATUT            "fauteuil/01/chute/statut"
-
-#define MQTT_HEARTBEAT_MS       15000U
-#define MQTT_MSG_MAX_LEN        320
-#define MQTT_ALERT_QUEUE_LEN    16
 
 #endif /* FALL_CONFIG_H */

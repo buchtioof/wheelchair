@@ -11,7 +11,6 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
   - **Signalisation locale** : LED rouge (GPIO 26) + buzzer 2000 Hz via PWM LEDC (GPIO 25).
   - **Historique persistant** des incidents en JSONL dans une partition **SPIFFS** (`/spiffs/historique.jsonl`).
   - **Interface web unifiée embarquée** (`main/web/index.html`) regroupant sur un même tableau de bord la **carte Leaflet GPS + Geofencing** (issue de `wheelchair_web`), la **jauge & visualisation dynamique d'inclinaison**, les **mesures IMU** et l'**historique des chutes** (`/`, `/api/data`, `/api/historique`, `/api/historique/reset`, `/gps`).
-  - **Client MQTT natif (`esp_mqtt_client`)** optionnel avec file d'alertes prioritaire, télémétrie périodique et Last Will (`hors_ligne` / `en_ligne`).
 
 ## Brochage ESP32
 
@@ -40,7 +39,7 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 ## Configuration
 
 1. **Wi-Fi** : copier `main/include/wifi_credentials.h.exemple` vers `main/include/wifi_credentials.h` et renseigner `SECRET_WIFI_SSID` et `SECRET_WIFI_PASSWORD`.
-2. **Détection de chute & MQTT** : adapter si besoin les seuils, broches ou paramètres MQTT (`MQTT_ACTIF`, `MQTT_SERVEUR`, identifiants, topics) dans `main/include/fall_config.h`.
+2. **Détection de chute** : adapter si besoin les seuils ou broches dans `main/include/fall_config.h`.
 3. **Partition SPIFFS** : `partitions.csv` et `sdkconfig.defaults` définissent automatiquement une partition `spiffs` de 1 Mo (pour ESP32 Flash 4 Mo).
 
 ## Compilation et flash (ESP-IDF)

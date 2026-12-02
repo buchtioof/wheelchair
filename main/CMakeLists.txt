@@ -7,7 +7,6 @@ idf_component_register(
         "imu_sensors.c"
         "history_storage.c"
         "fall_detection.c"
-        "mqtt_client_task.c"
     INCLUDE_DIRS "include"
     EMBED_TXTFILES "web/index.html"
 )
