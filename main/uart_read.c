@@ -11,37 +11,51 @@
 
 static const char *UART_TAG = "UART";
 
+static char *next_csv_field(char **cursor) {
+    if (cursor == NULL || *cursor == NULL) {
+        return NULL;
+    }
+    char *start = *cursor;
+    char *comma = strchr(start, ',');
+    if (comma != NULL) {
+        *comma = '\0';
+        *cursor = comma + 1;
+    } else {
+        *cursor = NULL;
+    }
+    return start;
+}
+
 int parse_gpgga(const char *nmea_sentence, float *latitude, float *longitude) {
     char buffer[128];
     strncpy(buffer, nmea_sentence, sizeof(buffer) - 1);
     buffer[sizeof(buffer) - 1] = '\0';
-    
-    char *token = strtok(buffer, ",");
+
+    char *cursor = buffer;
+    char *token;
     int field_index = 0;
 
-    float lat = 0.0, lon = 0.0;
+    float lat = 0.0f, lon = 0.0f;
     char lat_dir = 'N', lon_dir = 'E';
     int fix_quality = 0;
 
-    while (token != NULL) {
+    while ((token = next_csv_field(&cursor)) != NULL) {
         field_index++;
-        if (field_index == 3) lat = atof(token);
-        else if (field_index == 4) lat_dir = token[0];
-        else if (field_index == 5) lon = atof(token);
-        else if (field_index == 6) lon_dir = token[0];
-        else if (field_index == 7) fix_quality = atoi(token);
-        
-        token = strtok(NULL, ",");
+        if (field_index == 3 && token[0] != '\0') lat = strtof(token, NULL);
+        else if (field_index == 4 && token[0] != '\0') lat_dir = token[0];
+        else if (field_index == 5 && token[0] != '\0') lon = strtof(token, NULL);
+        else if (field_index == 6 && token[0] != '\0') lon_dir = token[0];
+        else if (field_index == 7 && token[0] != '\0') fix_quality = atoi(token);
     }
 
     if (fix_quality == 0 || lat == 0.0f || lon == 0.0f) {
         *latitude = 0.0f;
         *longitude = 0.0f;
-        return 0; 
+        return 0;
     }
 
-    float parsed_lat = ((int)(lat / 100) + (lat - ((int)(lat / 100) * 100)) / 60.0) * (lat_dir == 'S' ? -1 : 1);
-    float parsed_lon = ((int)(lon / 100) + (lon - ((int)(lon / 100) * 100)) / 60.0) * (lon_dir == 'W' ? -1 : 1);
+    float parsed_lat = ((int)(lat / 100) + (lat - ((int)(lat / 100) * 100)) / 60.0f) * (lat_dir == 'S' ? -1.0f : 1.0f);
+    float parsed_lon = ((int)(lon / 100) + (lon - ((int)(lon / 100) * 100)) / 60.0f) * (lon_dir == 'W' ? -1.0f : 1.0f);
 
     if (parsed_lat < -90.0f || parsed_lat > 90.0f || parsed_lon < -180.0f || parsed_lon > 180.0f) {
         return 0;
@@ -57,23 +71,22 @@ int parse_gprmc(const char *nmea_sentence, float *latitude, float *longitude, fl
     char buffer[128];
     strncpy(buffer, nmea_sentence, sizeof(buffer) - 1);
     buffer[sizeof(buffer) - 1] = '\0';
-    
-    char *token = strtok(buffer, ",");
+
+    char *cursor = buffer;
+    char *token;
     int field_index = 0;
-    float lat = 0.0, lon = 0.0, speed_knots = 0.0;
+    float lat = 0.0f, lon = 0.0f, speed_knots = 0.0f;
     char lat_dir = 'N', lon_dir = 'E';
     char status = 'V';
 
-    while (token != NULL) {
+    while ((token = next_csv_field(&cursor)) != NULL) {
         field_index++;
-        if (field_index == 3) status = token[0];               // 3ème champ : Statut ('A' = Valid, 'V' = Invalid)
-        else if (field_index == 4) lat = atof(token);          // 4ème champ : Latitude
-        else if (field_index == 5) lat_dir = token[0];         // 5ème champ : N/S
-        else if (field_index == 6) lon = atof(token);          // 6ème champ : Longitude
-        else if (field_index == 7) lon_dir = token[0];         // 7ème champ : E/W
-        else if (field_index == 8) speed_knots = atof(token); // 8ème champ : Vitesse en nœuds
-        
-        token = strtok(NULL, ",");
+        if (field_index == 3 && token[0] != '\0') status = token[0];         // 3ème champ : Statut ('A' = Valid, 'V' = Invalid)
+        else if (field_index == 4 && token[0] != '\0') lat = strtof(token, NULL);   // 4ème champ : Latitude
+        else if (field_index == 5 && token[0] != '\0') lat_dir = token[0];          // 5ème champ : N/S
+        else if (field_index == 6 && token[0] != '\0') lon = strtof(token, NULL);   // 6ème champ : Longitude
+        else if (field_index == 7 && token[0] != '\0') lon_dir = token[0];          // 7ème champ : E/W
+        else if (field_index == 8 && token[0] != '\0') speed_knots = strtof(token, NULL); // 8ème champ : Vitesse en nœuds
     }
 
     if (status != 'A' || lat == 0.0f || lon == 0.0f) {
@@ -83,8 +96,8 @@ int parse_gprmc(const char *nmea_sentence, float *latitude, float *longitude, fl
         return 0;
     }
 
-    float parsed_lat = ((int)(lat / 100) + (lat - ((int)(lat / 100) * 100)) / 60.0) * (lat_dir == 'S' ? -1 : 1);
-    float parsed_lon = ((int)(lon / 100) + (lon - ((int)(lon / 100) * 100)) / 60.0) * (lon_dir == 'W' ? -1 : 1);
+    float parsed_lat = ((int)(lat / 100) + (lat - ((int)(lat / 100) * 100)) / 60.0f) * (lat_dir == 'S' ? -1.0f : 1.0f);
+    float parsed_lon = ((int)(lon / 100) + (lon - ((int)(lon / 100) * 100)) / 60.0f) * (lon_dir == 'W' ? -1.0f : 1.0f);
 
     *latitude = parsed_lat;
     *longitude = parsed_lon;
@@ -105,7 +118,7 @@ void uart_task(void *arg) {
             if (!gprmc_start) gprmc_start = strstr((char *)data, "$GNRMC");
 
             if (gprmc_start) {
-                char *end = strchr(gprmc_start, '\n');
+                char *end = strpbrk(gprmc_start, "\r\n");
                 if (end) {
                     *end = '\0';
                     float latitude = 0.0, longitude = 0.0, speed = 0.0;
@@ -115,7 +128,7 @@ void uart_task(void *arg) {
                         gpio_set_level(LED_GPIO, 1);
                         update_gps_data(latitude, longitude, speed);
                     } else {
-                        ESP_LOGW(UART_TAG, "Pas de Fix GPS valide...");
+                        ESP_LOGW(UART_TAG, "Pas de Fix GPS valide (%s)", gprmc_start);
                         gpio_set_level(LED_GPIO, 0);
                     }
                 }

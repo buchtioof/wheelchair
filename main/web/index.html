@@ -130,6 +130,11 @@ main {
   border-color: #f59e0b;
 }
 
+.alert-banner.cold {
+  background: #0c4a6e;
+  border-color: #38bdf8;
+}
+
 /* Grille principale du dashboard commun */
 .dashboard-grid {
   display: grid;
@@ -450,6 +455,265 @@ main {
   min-height: 1.2em;
 }
 
+/* Confort SCD30 & Éclairage */
+.comfort-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.comfort-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mode-pill {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.range-box {
+  background: var(--surface-elevated);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.range-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.temp-track {
+  height: 10px;
+  border-radius: 999px;
+  position: relative;
+  background: linear-gradient(90deg, #0284c7 0%, #0284c7 31.4%, #22c55e 31.4%, #22c55e 71.4%, #ef4444 71.4%, #ef4444 100%);
+}
+
+.range-pin {
+  position: absolute;
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #0b1120;
+  transform: translateX(-50%);
+  transition: left 0.25s ease;
+}
+
+.ticks-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.chart-box {
+  background: var(--surface-elevated);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+}
+
+#envChart {
+  width: 100%;
+  height: 155px;
+  display: block;
+}
+
+.ldr-box {
+  background: var(--surface-elevated);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ldr-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ldr-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.ldr-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #334155 0%, #f59e0b 18%, #fde047 100%);
+  transition: width 0.2s ease;
+}
+
+.hyst-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+  opacity: 0.85;
+}
+
+.tempo-box {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tempo-box.idle {
+  background: var(--surface);
+  border-color: var(--border);
+  opacity: 0.75;
+}
+
+.tempo-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.tempo-box.idle .tempo-top {
+  color: var(--text-muted);
+}
+
+.tempo-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.tempo-fill {
+  height: 100%;
+  background: var(--warn);
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+.leds-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.led-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.bulb {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 2px solid #334155;
+  transition: all 0.2s ease;
+}
+
+.bulb.front-on {
+  background: radial-gradient(circle, #ffffff 30%, #fef08a 75%, #facc15 100%);
+  border-color: #fef9c3;
+  box-shadow: 0 0 18px 6px rgba(250, 204, 21, 0.7);
+}
+
+.bulb.rear-on {
+  background: #ef4444;
+  border-color: #fca5a5;
+  box-shadow: 0 0 18px 6px rgba(239, 68, 68, 0.75);
+}
+
+.led-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.led-pin {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.led-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+}
+
+.led-pill.on-front {
+  background: #facc15;
+  color: #0f172a;
+}
+
+.led-pill.on-rear {
+  background: #ef4444;
+  color: #fff;
+}
+
+.btn-lights {
+  width: 100%;
+  padding: 12px 16px;
+}
+
+.btn-lights.forced {
+  background: var(--warn);
+  color: #0b1120;
+}
+
 /* Historique des incidents */
 .history-header {
   display: flex;
@@ -504,7 +768,8 @@ main {
 
 /* Responsive */
 @media (max-width: 1024px) {
-  .dashboard-grid {
+  .dashboard-grid,
+  .comfort-grid {
     grid-template-columns: 1fr;
   }
 
@@ -545,7 +810,7 @@ main {
   <div class="header-inner">
     <div class="brand">
       <h1>Fauteuil roulant connecté</h1>
-      <p>Surveillance d'inclinaison, détection de chute, constantes vitales et localisation GPS</p>
+      <p>Surveillance d'inclinaison, détection de chute, constantes vitales, confort et localisation GPS</p>
     </div>
     <div class="connection-bar">
       <div class="status-chip" id="chipEsp">
@@ -559,6 +824,10 @@ main {
       <div class="status-chip" id="chipCardio">
         <span class="status-dot" id="dotCardio"></span>
         <span id="cardioStatus">Cardio en attente...</span>
+      </div>
+      <div class="status-chip" id="chipLights">
+        <span class="status-dot" id="dotLights"></span>
+        <span id="lightsStatus">Éclairage en attente...</span>
       </div>
     </div>
   </div>
@@ -576,6 +845,9 @@ main {
     </div>
     <div class="alert-banner" id="cardioAlertBanner">
       <span id="cardioAlertText">ALERTE CARDIO : Anomalie détectée</span>
+    </div>
+    <div class="alert-banner" id="thermalAlertBanner">
+      <span id="thermalAlertText">ALERTE CONFORT : Température hors plage de confort</span>
     </div>
   </div>
 
@@ -769,6 +1041,121 @@ main {
     </form>
     <p class="cardio-feedback" id="seuilsFeedback"></p>
   </section>
+
+  <!-- Confort thermique / Qualité d'air (SCD30) & Éclairage -->
+  <div class="comfort-grid">
+
+    <section class="panel comfort-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Confort &amp; Qualité d'air (SCD30)</h2>
+          <p class="panel-subtitle">Température ambiante, humidité et CO₂ (diagnostic toutes les 10 s)</p>
+        </div>
+        <span class="mode-pill" id="scd30Badge">En attente</span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span>Température</span>
+          <strong id="envTemp">-- °C</strong>
+        </div>
+        <div class="stat">
+          <span>Humidité</span>
+          <strong id="envHum">-- %</strong>
+        </div>
+        <div class="stat">
+          <span>CO₂ (Qualité d'air)</span>
+          <strong id="envCo2">-- ppm</strong>
+        </div>
+      </div>
+
+      <div class="range-box">
+        <div class="range-header">
+          <span>Plage thermique de confort</span>
+          <span id="envCo2Label">Seuils : 16 °C et 30 °C</span>
+        </div>
+        <div class="temp-track">
+          <div id="envTempPin" class="range-pin" style="left: 50%;"></div>
+        </div>
+        <div class="ticks-row">
+          <span>5 °C</span>
+          <span>16 °C (Froid)</span>
+          <span>23 °C</span>
+          <span>30 °C (Chaleur)</span>
+          <span>40 °C</span>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-legend">
+          <span>Historique récent (SCD30)</span>
+          <div>
+            <span><i class="legend-dot" style="background:#22c55e;"></i>Temp.</span>
+            <span><i class="legend-dot" style="background:#38bdf8;"></i>Hum.</span>
+            <span><i class="legend-dot" style="background:#f59e0b;"></i>CO₂</span>
+          </div>
+        </div>
+        <canvas id="envChart" width="540" height="155"></canvas>
+      </div>
+    </section>
+
+    <section class="panel comfort-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Éclairage automatique &amp; manuel</h2>
+          <p class="panel-subtitle">Grove Light Sensor (GPIO 39) • Confirmation obscurité 2 s</p>
+        </div>
+        <span class="mode-pill" id="lightsModeBadge">Auto · Jour</span>
+      </div>
+
+      <div class="ldr-box">
+        <div class="ldr-top">
+          <span>Luminosité : <strong id="ldrValue">--</strong> / 4095</span>
+          <span id="ldrState" style="color: var(--text-muted);">En attente</span>
+        </div>
+        <div class="ldr-track">
+          <div id="ldrBarFill" class="ldr-fill" style="width: 0%;"></div>
+          <div class="hyst-marker" style="left: 8.55%;" title="Allumage &lt; 350"></div>
+          <div class="hyst-marker" style="left: 12.2%;" title="Extinction &gt; 500"></div>
+        </div>
+        <div class="ticks-row">
+          <span>0 (Nuit)</span>
+          <span>Allumage &lt; 350</span>
+          <span>Extinction &gt; 500</span>
+          <span>4095</span>
+        </div>
+        <div id="tempoBox" class="tempo-box idle">
+          <div class="tempo-top">
+            <span id="tempoLabel">Confirmation obscurité (2,0 s) : en veille</span>
+            <span id="tempoVal">0,0 / 2,0 s</span>
+          </div>
+          <div class="tempo-track">
+            <div id="tempoFill" class="tempo-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="leds-grid">
+        <div class="led-card">
+          <div id="frontLedBulb" class="bulb"></div>
+          <div class="led-title">Phares avant</div>
+          <div class="led-pin">GPIO 19 • LED blanche fixe</div>
+          <span id="frontLedPill" class="led-pill">ÉTEINTS</span>
+        </div>
+        <div class="led-card">
+          <div id="rearLedBulb" class="bulb"></div>
+          <div class="led-title">Feu arrière</div>
+          <div class="led-pin">GPIO 23 • LED rouge 0,5 s</div>
+          <span id="rearLedPill" class="led-pill">ÉTEINT</span>
+        </div>
+      </div>
+
+      <button id="btnToggleLights" class="btn btn-primary btn-lights" type="button" onclick="basculerPhares()">
+        Allumer les phares (forçage manuel)
+      </button>
+    </section>
+
+  </div>
 
   <!-- Historique des incidents (pleine largeur) -->
   <section class="panel">
@@ -1432,17 +1819,302 @@ async function appliquerSeuilsCardio() {
   }
 }
 
+/* ============================================================================
+ * 4. Confort thermique / Qualité d'air (SCD30) & Éclairage (/api/confort)
+ * ============================================================================ */
+
+const envHistory = [];
+let lastEnvHistoryMs = 0;
+
+function drawEnvChart() {
+  const canvas = document.getElementById('envChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const width = rect.width || 540;
+  const height = 155;
+
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  const padL = 34;
+  const padR = 42;
+  const padT = 12;
+  const padB = 20;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+
+  ctx.strokeStyle = '#263650';
+  ctx.lineWidth = 1;
+  ctx.font = '10px monospace';
+  ctx.fillStyle = '#94a3b8';
+
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(width - padR, y);
+    ctx.stroke();
+
+    const tLbl = Math.round(40 - ((40 - 5) / 4) * i);
+    const cLbl = Math.round(2500 - ((2500 - 400) / 4) * i);
+    ctx.fillText(`${tLbl}°`, 2, y + 3);
+    ctx.fillText(`${cLbl}`, width - padR + 4, y + 3);
+  }
+
+  if (envHistory.length < 2) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Collecte des mesures SCD30 en cours...', padL + 8, padT + plotH / 2);
+    return;
+  }
+
+  const stepX = plotW / (envHistory.length - 1);
+
+  // CO2 (400..2500 ppm)
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  envHistory.forEach((pt, i) => {
+    const x = padL + i * stepX;
+    const y = padT + plotH - ((Math.max(400, Math.min(2500, pt.co2)) - 400) / 2100) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Humidité (0..100 %)
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  envHistory.forEach((pt, i) => {
+    const x = padL + i * stepX;
+    const y = padT + plotH - (Math.max(0, Math.min(100, pt.hum)) / 100) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  // Température (5..40 °C)
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  envHistory.forEach((pt, i) => {
+    const x = padL + i * stepX;
+    const y = padT + plotH - ((Math.max(5, Math.min(40, pt.temp)) - 5) / 35) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function renderConfort(data) {
+  const badge = document.getElementById('scd30Badge');
+  const tempEl = document.getElementById('envTemp');
+  const humEl = document.getElementById('envHum');
+  const co2El = document.getElementById('envCo2');
+  const co2Label = document.getElementById('envCo2Label');
+  const tempPin = document.getElementById('envTempPin');
+  const thermalBanner = document.getElementById('thermalAlertBanner');
+  const thermalText = document.getElementById('thermalAlertText');
+
+  if (!data.scd30_ok) {
+    badge.textContent = 'SCD30 absent';
+    badge.style.color = '#f59e0b';
+    tempEl.textContent = '-- °C';
+    humEl.textContent = '-- %';
+    co2El.textContent = '-- ppm';
+    co2Label.textContent = 'Capteur SCD30 non détecté';
+    thermalBanner.classList.remove('visible', 'cold');
+  } else if (!data.mesure_ok) {
+    badge.textContent = 'Initialisation...';
+    badge.style.color = '#38bdf8';
+    tempEl.textContent = '-- °C';
+    humEl.textContent = '-- %';
+    co2El.textContent = '-- ppm';
+    co2Label.textContent = 'Première mesure en cours...';
+    thermalBanner.classList.remove('visible', 'cold');
+  } else {
+    const t = Number(data.temperature);
+    const h = Number(data.humidite);
+    const c = Number(data.co2);
+
+    tempEl.textContent = `${t.toFixed(1)} °C`;
+    humEl.textContent = `${h.toFixed(1)} %`;
+    co2El.textContent = `${Math.round(c)} ppm`;
+
+    const pct = Math.max(0, Math.min(100, ((t - 5) / 35) * 100));
+    tempPin.style.left = `${pct.toFixed(1)}%`;
+
+    const airQual = c < 1000 ? 'Air bon (< 1000 ppm)' : (c <= 1500 ? 'Air moyen (1000–1500)' : 'CO₂ élevé (> 1500 ppm)');
+    co2Label.textContent = airQual;
+
+    if (data.alerte_thermique === 'froid') {
+      badge.textContent = 'Alerte Froid';
+      badge.style.color = '#38bdf8';
+      thermalText.textContent = `ALERTE CONFORT FROID : Température ambiante ${t.toFixed(1)} °C (< 16 °C)`;
+      thermalBanner.classList.add('cold', 'visible');
+    } else if (data.alerte_thermique === 'chaleur') {
+      badge.textContent = 'Alerte Chaleur';
+      badge.style.color = '#ef4444';
+      thermalText.textContent = `ALERTE CONFORT CHALEUR : Température ambiante ${t.toFixed(1)} °C (> 30 °C)`;
+      thermalBanner.classList.remove('cold');
+      thermalBanner.classList.add('visible');
+    } else {
+      badge.textContent = c > 1500 ? 'CO₂ élevé' : 'Confort optimal';
+      badge.style.color = c > 1500 ? '#f59e0b' : '#22c55e';
+      thermalBanner.classList.remove('visible', 'cold');
+    }
+
+    const now = Date.now();
+    if (envHistory.length === 0 || now - lastEnvHistoryMs >= 10000) {
+      lastEnvHistoryMs = now;
+      envHistory.push({ temp: t, hum: h, co2: c });
+      if (envHistory.length > 12) envHistory.shift();
+      drawEnvChart();
+    }
+  }
+
+  // Éclairage
+  const lum = Number(data.luminosite) || 0;
+  document.getElementById('ldrValue').textContent = String(lum);
+  document.getElementById('ldrBarFill').style.width = `${Math.max(0, Math.min(100, (lum / 4095) * 100)).toFixed(1)}%`;
+
+  const ldrState = document.getElementById('ldrState');
+  if (lum < data.seuil_sombre) {
+    ldrState.textContent = `Obscurité (< ${data.seuil_sombre})`;
+    ldrState.style.color = '#f59e0b';
+  } else if (lum > data.seuil_clair) {
+    ldrState.textContent = `Clair (> ${data.seuil_clair})`;
+    ldrState.style.color = '#22c55e';
+  } else {
+    ldrState.textContent = `Hystérésis (${data.seuil_sombre}–${data.seuil_clair})`;
+    ldrState.style.color = '#94a3b8';
+  }
+
+  const tempoBox = document.getElementById('tempoBox');
+  const tempoLabel = document.getElementById('tempoLabel');
+  const tempoVal = document.getElementById('tempoVal');
+  const tempoFill = document.getElementById('tempoFill');
+  const tempoMs = Math.min(2000, Number(data.tempo_ms) || 0);
+
+  if (data.obscurite_confirmee) {
+    tempoBox.classList.remove('idle');
+    tempoLabel.textContent = 'Obscurité confirmée (feux actifs)';
+    tempoVal.textContent = '2,0 / 2,0 s';
+    tempoFill.style.width = '100%';
+  } else if (data.il_fait_sombre && tempoMs > 0) {
+    const secStr = (tempoMs / 1000).toFixed(1).replace('.', ',');
+    tempoBox.classList.remove('idle');
+    tempoLabel.textContent = `Confirmation obscurité : ${secStr} s...`;
+    tempoVal.textContent = `${secStr} / 2,0 s`;
+    tempoFill.style.width = `${((tempoMs / 2000) * 100).toFixed(1)}%`;
+  } else {
+    tempoBox.classList.add('idle');
+    tempoLabel.textContent = 'Confirmation obscurité (2,0 s) : en veille';
+    tempoVal.textContent = '0,0 / 2,0 s';
+    tempoFill.style.width = '0%';
+  }
+
+  const frontBulb = document.getElementById('frontLedBulb');
+  const frontPill = document.getElementById('frontLedPill');
+  const rearBulb = document.getElementById('rearLedBulb');
+  const rearPill = document.getElementById('rearLedPill');
+
+  if (data.eclairage_actif) {
+    frontBulb.classList.add('front-on');
+    frontPill.textContent = 'ALLUMÉS (Fixe)';
+    frontPill.className = 'led-pill on-front';
+
+    rearBulb.classList.toggle('rear-on', Boolean(data.feu_arriere_on));
+    rearPill.textContent = 'CLIGNOTE (0,5 s)';
+    rearPill.className = 'led-pill on-rear';
+  } else {
+    frontBulb.classList.remove('front-on');
+    frontPill.textContent = 'ÉTEINTS';
+    frontPill.className = 'led-pill';
+
+    rearBulb.classList.remove('rear-on');
+    rearPill.textContent = 'ÉTEINT';
+    rearPill.className = 'led-pill';
+  }
+
+  const modeBadge = document.getElementById('lightsModeBadge');
+  const btnToggle = document.getElementById('btnToggleLights');
+  const lightsStatus = document.getElementById('lightsStatus');
+  const dotLights = document.getElementById('dotLights');
+
+  if (data.forcer_phares) {
+    modeBadge.textContent = 'Forçage manuel';
+    modeBadge.style.color = '#f59e0b';
+    btnToggle.classList.add('forced');
+    btnToggle.textContent = 'Désactiver le forçage (Mode Auto)';
+    lightsStatus.textContent = 'Phares forcés';
+    lightsStatus.style.color = '#f59e0b';
+    dotLights.style.background = '#f59e0b';
+  } else if (data.eclairage_actif) {
+    modeBadge.textContent = 'Auto · Nuit';
+    modeBadge.style.color = '#38bdf8';
+    btnToggle.classList.remove('forced');
+    btnToggle.textContent = 'Allumer les phares (forçage manuel)';
+    lightsStatus.textContent = 'Phares auto (Nuit)';
+    lightsStatus.style.color = '#38bdf8';
+    dotLights.style.background = '#38bdf8';
+  } else {
+    modeBadge.textContent = 'Auto · Jour';
+    modeBadge.style.color = '#22c55e';
+    btnToggle.classList.remove('forced');
+    btnToggle.textContent = 'Allumer les phares (forçage manuel)';
+    lightsStatus.textContent = 'Phares éteints';
+    lightsStatus.style.color = '#22c55e';
+    dotLights.style.background = '#22c55e';
+  }
+}
+
+async function actualiserConfort() {
+  try {
+    const reponse = await fetch('/api/confort');
+    if (!reponse.ok) throw new Error('Confort indisponible');
+    const data = await reponse.json();
+    renderConfort(data);
+  } catch (erreur) {
+    document.getElementById('lightsStatus').textContent = 'Confort indisponible';
+    document.getElementById('lightsStatus').style.color = '#ef4444';
+    document.getElementById('dotLights').style.background = '#ef4444';
+  }
+}
+
+async function basculerPhares() {
+  try {
+    const reponse = await fetch('/api/phares/toggle', { method: 'POST' });
+    if (!reponse.ok) throw new Error('Erreur bascule phares');
+    await actualiserConfort();
+  } catch (erreur) {
+    console.error('Impossible de basculer les phares:', erreur);
+  }
+}
+
+window.addEventListener('resize', drawEnvChart);
+
 /* Initialisation globale */
 initMap();
+drawEnvChart();
 actualiserInterface();
 actualiserHistorique();
 actualiserGps();
 actualiserCardio();
+actualiserConfort();
 
 setInterval(actualiserInterface, 250);
 setInterval(actualiserHistorique, 5000);
 setInterval(actualiserGps, 5000);
 setInterval(actualiserCardio, 1000);
+setInterval(actualiserConfort, 500);
 </script>
 
 </body>

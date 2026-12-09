@@ -1,6 +1,7 @@
 #include "fall_detection.h"
 #include "fall_config.h"
 #include "history_storage.h"
+#include "comfort_lights.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -269,11 +270,31 @@ void fall_detection_process_sample(const imu_accel_t *accel, const imu_gyro_t *g
 
     float acceleration_g = norme / 9.80665f;
 
-    /* Inclinaison avant / arriere (axe Y oriente vers l'avant) */
-    float angle = atan2f(ay, sqrtf(ax * ax + az * az)) * 180.0f / (float)M_PI;
+    /* 1. Recalage d'orientation (capteur pivote de 90 deg a gauche -> repere fauteuil) */
+#if IMU_ROTATION_90_GAUCHE
+    float cx = -ay;
+    float cy =  ax;
+    float cz =  az;
+#else
+    float cx =  ax;
+    float cy =  ay;
+    float cz =  az;
+#endif
+
+    /* 2. Correction de l'angle de montage du capteur (73.7 deg par defaut) */
+    const float base_rad = IMU_ANGLE_BASE_DEG * (float)M_PI / 180.0f;
+    const float cos_b = cosf(base_rad);
+    const float sin_b = sinf(base_rad);
+
+    float ax_corr = cx;
+    float ay_corr = cy * cos_b - cz * sin_b;
+    float az_corr = cy * sin_b + cz * cos_b;
+
+    /* Inclinaison avant / arriere relative a l'angle de montage */
+    float angle = atan2f(ay_corr, sqrtf(ax_corr * ax_corr + az_corr * az_corr)) * 180.0f / (float)M_PI;
 
     /* Inclinaison laterale gauche / droite */
-    float angle_lateral = atan2f(ax, sqrtf(ay * ay + az * az)) * 180.0f / (float)M_PI;
+    float angle_lateral = atan2f(ax_corr, sqrtf(ay_corr * ay_corr + az_corr * az_corr)) * 180.0f / (float)M_PI;
 
     /* Plus grande inclinaison detectee */
     float inclinaison = fmaxf(fabsf(angle), fabsf(angle_lateral));
@@ -451,6 +472,10 @@ void serial_cmd_task(void *pvParameters) {
             if (fall_detection_manual_rearm()) {
                 ESP_LOGI(FALL_TAG, "Alerte rearmee manuellement depuis la console serie.");
             }
+        } else if (ch == 'f' || ch == 'F') {
+            comfort_lights_toggle_override();
+        } else if (ch == 'm' || ch == 'M') {
+            comfort_lights_log_now();
         } else if (ch == EOF) {
             vTaskDelay(pdMS_TO_TICKS(50));
         }

@@ -14,8 +14,11 @@ void app_main(void) {
     gpio_set_direction(LED_GPIO, GPIO_MODE_OUTPUT);
     gpio_set_level(LED_GPIO, 0); /* Eteinte par defaut */
 
-    /* Initialisation du bus I2C partage (IMU + MLX90614) */
+    /* Initialisation du bus I2C partage (IMU + MLX90614 + SCD30) */
     ESP_ERROR_CHECK(i2c_bus_init());
+
+    /* Initialisation de l'ADC1 partage (KY-039 pouls + Grove Light Sensor) */
+    ESP_ERROR_CHECK(adc1_bus_init());
 
     /* Initialisation du stockage NVS pour l'historique des chutes */
     history_storage_init();
@@ -26,10 +29,14 @@ void app_main(void) {
     /* Initialisation du module cardio / temperature */
     ESP_ERROR_CHECK(cardio_monitor_init());
 
-    /* Demarrage immediat de la surveillance IMU, cardio et console 'r'
+    /* Initialisation du module confort (SCD30) & eclairage (Grove + LEDs) */
+    ESP_ERROR_CHECK(comfort_lights_init());
+
+    /* Demarrage immediat de la surveillance IMU, cardio, confort/eclairage et console ('r', 'f', 'm')
      * (fonctionne meme sans connexion Wi-Fi) */
     xTaskCreate(fall_detection_task, "fall_detection", 6144, NULL, 8, NULL);
     xTaskCreate(cardio_monitor_task, "cardio_monitor", 4096, NULL, 4, NULL);
+    xTaskCreate(comfort_lights_task, "comfort_lights", 4096, NULL, 4, NULL);
     xTaskCreate(serial_cmd_task, "serial_cmd", 3072, NULL, 2, NULL);
 
     /* Configuration UART1 pour le module GPS */

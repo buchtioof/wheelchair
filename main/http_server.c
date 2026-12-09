@@ -12,6 +12,7 @@
 #include "fall_detection.h"
 #include "history_storage.h"
 #include "cardio_monitor.h"
+#include "comfort_lights.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -276,6 +277,80 @@ static esp_err_t cardio_seuils_handler(httpd_req_t *req) {
     return httpd_resp_send(req, resp, len);
 }
 
+/* GET /api/confort: Donnees SCD30 (climat/CO2) et etat eclairage (Grove LDR + LEDs) */
+static esp_err_t confort_data_handler(httpd_req_t *req) {
+    comfort_snapshot_t snap;
+    comfort_lights_get_snapshot(&snap);
+
+    char json[448];
+    int len = snprintf(
+        json,
+        sizeof(json),
+        "{"
+        "\"scd30_ok\":%s,"
+        "\"mesure_ok\":%s,"
+        "\"temperature\":%.1f,"
+        "\"humidite\":%.1f,"
+        "\"co2\":%.0f,"
+        "\"alerte_thermique\":\"%s\","
+        "\"luminosite\":%d,"
+        "\"seuil_sombre\":%d,"
+        "\"seuil_clair\":%d,"
+        "\"il_fait_sombre\":%s,"
+        "\"obscurite_confirmee\":%s,"
+        "\"tempo_ms\":%lu,"
+        "\"forcer_phares\":%s,"
+        "\"eclairage_actif\":%s,"
+        "\"feu_arriere_on\":%s"
+        "}",
+        snap.scd30_ok ? "true" : "false",
+        snap.mesure_ok ? "true" : "false",
+        snap.temperature,
+        snap.humidite,
+        snap.co2,
+        snap.alerte_thermique,
+        snap.luminosite,
+        snap.seuil_sombre,
+        snap.seuil_clair,
+        snap.il_fait_sombre ? "true" : "false",
+        snap.obscurite_confirmee ? "true" : "false",
+        (unsigned long)snap.tempo_ms,
+        snap.forcer_phares ? "true" : "false",
+        snap.eclairage_actif ? "true" : "false",
+        snap.feu_arriere_on ? "true" : "false"
+    );
+
+    if (len < 0) {
+        httpd_resp_send_500(req);
+        return ESP_FAIL;
+    }
+
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, json, len);
+}
+
+/* POST /api/phares/toggle: Bascule le forcage manuel des phares */
+static esp_err_t phares_toggle_handler(httpd_req_t *req) {
+    comfort_lights_toggle_override();
+
+    comfort_snapshot_t snap;
+    comfort_lights_get_snapshot(&snap);
+
+    char resp[128];
+    int len = snprintf(
+        resp,
+        sizeof(resp),
+        "{\"succes\":true,\"forcer_phares\":%s,\"eclairage_actif\":%s}",
+        snap.forcer_phares ? "true" : "false",
+        (snap.obscurite_confirmee || snap.forcer_phares) ? "true" : "false"
+    );
+
+    set_cors_headers(req);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, resp, len);
+}
+
 /* POST /api/historique/reset: Reinitialise l'historique (NVS) */
 static esp_err_t history_reset_handler(httpd_req_t *req) {
     set_cors_headers(req);
@@ -453,7 +528,7 @@ void start_http_server(void *pvParameters) {
 
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = 80;
-    config.max_uri_handlers = 14;
+    config.max_uri_handlers = 16;
     config.stack_size = 8192;
     config.uri_match_fn = httpd_uri_match_wildcard;
 
@@ -483,6 +558,13 @@ void start_http_server(void *pvParameters) {
         const httpd_uri_t api_seuils_post_uri = {
             .uri = "/api/seuils", .method = HTTP_POST, .handler = cardio_seuils_handler, .user_ctx = NULL
         };
+        /* API confort (SCD30) & eclairage */
+        const httpd_uri_t api_confort_uri = {
+            .uri = "/api/confort", .method = HTTP_GET, .handler = confort_data_handler, .user_ctx = NULL
+        };
+        const httpd_uri_t api_phares_toggle_uri = {
+            .uri = "/api/phares/toggle", .method = HTTP_POST, .handler = phares_toggle_handler, .user_ctx = NULL
+        };
         /* API GPS existante */
         const httpd_uri_t gps_data_uri = {
             .uri = "/gps", .method = HTTP_GET, .handler = gps_data_handler, .user_ctx = NULL
@@ -502,11 +584,13 @@ void start_http_server(void *pvParameters) {
         httpd_register_uri_handler(server, &api_cardio_uri);
         httpd_register_uri_handler(server, &api_seuils_get_uri);
         httpd_register_uri_handler(server, &api_seuils_post_uri);
+        httpd_register_uri_handler(server, &api_confort_uri);
+        httpd_register_uri_handler(server, &api_phares_toggle_uri);
         httpd_register_uri_handler(server, &gps_data_uri);
         httpd_register_uri_handler(server, &gps_post_uri);
         httpd_register_uri_handler(server, &options_uri);
 
-        ESP_LOGI(HTTP_TAG, "Serveur web demarre (/, /api/data, /api/historique, /api/historique/reset, /api/cardio, /api/seuils, /gps).");
+        ESP_LOGI(HTTP_TAG, "Serveur web demarre (/, /api/data, /api/historique, /api/historique/reset, /api/cardio, /api/seuils, /api/confort, /api/phares/toggle, /gps).");
     } else {
         ESP_LOGE(HTTP_TAG, "Echec demarrage serveur HTTP.");
         http_server_started = false;

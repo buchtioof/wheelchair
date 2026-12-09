@@ -6,9 +6,11 @@ idf_component_register(
         "http_server.c"
         "imu_sensors.c"
         "i2c_bus.c"
+        "adc1_bus.c"
         "history_storage.c"
         "fall_detection.c"
         "cardio_monitor.c"
+        "comfort_lights.c"
     INCLUDE_DIRS "include"
     EMBED_TXTFILES "web/index.html"
 )

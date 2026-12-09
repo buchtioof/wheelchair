@@ -1,5 +1,6 @@
 #include "cardio_monitor.h"
 #include "cardio_config.h"
+#include "adc1_bus.h"
 #include "i2c_bus.h"
 
 #include <math.h>
@@ -10,19 +11,11 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "driver/gpio.h"
-#include "esp_adc/adc_oneshot.h"
-#include "esp_idf_version.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 
 static const char *CARDIO_TAG = "CARDIO";
-
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0)
-#define CARDIO_ADC_ATTEN ADC_ATTEN_DB_12
-#else
-#define CARDIO_ADC_ATTEN ADC_ATTEN_DB_11
-#endif
 
 #define TAILLE_MOY_BPM      4
 #define TAILLE_MOY_TEMP     4
@@ -101,7 +94,6 @@ static float moyenne_sans_extremes_float(const float *tab, int n) {
  * 1. Echantillonnage KY-039 (ADC1 GPIO 34, tranches de 10 ms = 20 x 500 us)
  * ============================================================================ */
 
-static adc_oneshot_unit_handle_t s_adc_handle = NULL;
 static esp_timer_handle_t s_pulse_timer = NULL;
 static QueueHandle_t s_bin_queue = NULL;
 
@@ -110,12 +102,9 @@ static int s_pulse_sample_idx = 0;
 
 static void pulse_timer_cb(void *arg) {
     (void)arg;
-    if (s_adc_handle == NULL) {
-        return;
-    }
 
     int raw = 0;
-    if (adc_oneshot_read(s_adc_handle, CARDIO_PULSE_ADC_CHANNEL, &raw) == ESP_OK) {
+    if (adc1_bus_read(CARDIO_PULSE_ADC_CHANNEL, &raw) == ESP_OK) {
         s_pulse_sum += raw;
     } else {
         s_pulse_sum += 2048;
@@ -139,7 +128,7 @@ static float lire_tranche_10ms_sync(void) {
     int32_t somme = 0;
     for (int i = 0; i < PULSE_BIN_SAMPLES; i++) {
         int raw = 2048;
-        if (s_adc_handle != NULL && adc_oneshot_read(s_adc_handle, CARDIO_PULSE_ADC_CHANNEL, &raw) == ESP_OK) {
+        if (adc1_bus_read(CARDIO_PULSE_ADC_CHANNEL, &raw) == ESP_OK) {
             somme += raw;
         } else {
             somme += 2048;
@@ -150,21 +139,12 @@ static float lire_tranche_10ms_sync(void) {
 }
 
 static esp_err_t pulse_adc_init(void) {
-    adc_oneshot_unit_init_cfg_t unit_cfg = {
-        .unit_id = CARDIO_PULSE_ADC_UNIT,
-        .ulp_mode = ADC_ULP_MODE_DISABLE,
-    };
-    esp_err_t err = adc_oneshot_new_unit(&unit_cfg, &s_adc_handle);
+    esp_err_t err = adc1_bus_init();
     if (err != ESP_OK) {
-        ESP_LOGE(CARDIO_TAG, "Echec init ADC1: %s", esp_err_to_name(err));
         return err;
     }
 
-    adc_oneshot_chan_cfg_t chan_cfg = {
-        .bitwidth = ADC_BITWIDTH_12,
-        .atten = CARDIO_ADC_ATTEN,
-    };
-    err = adc_oneshot_config_channel(s_adc_handle, CARDIO_PULSE_ADC_CHANNEL, &chan_cfg);
+    err = adc1_bus_config_channel(CARDIO_PULSE_ADC_CHANNEL);
     if (err != ESP_OK) {
         ESP_LOGE(CARDIO_TAG, "Echec config canal ADC pouls: %s", esp_err_to_name(err));
         return err;
@@ -215,9 +195,11 @@ static bool mlx90614_read_temp_reg(uint8_t reg, float *out_c) {
 
 static void mlx90614_probe_init(float *temp_ambiante, float *seuil_dynamique) {
 #if I2C_BUS_USE_NEW_DRIVER
-    if (i2c_bus_add_device(MLX90614_I2C_ADDR, CARDIO_I2C_FREQ_HZ, &s_mlx_dev) != ESP_OK) {
-        s_mlx_present = false;
-        return;
+    if (s_mlx_dev == NULL) {
+        if (i2c_bus_add_device(MLX90614_I2C_ADDR, CARDIO_I2C_FREQ_HZ, &s_mlx_dev) != ESP_OK) {
+            s_mlx_present = false;
+            return;
+        }
     }
 #endif
 
@@ -522,11 +504,30 @@ void cardio_monitor_task(void *pvParameters) {
     (void)pvParameters;
 
     float bin_actuel = 2048.0f;
+    uint32_t prochain_probe_mlx = uptime_ms() + 1500U;
 
     while (1) {
         bool has_bin = (s_bin_queue != NULL &&
                         xQueueReceive(s_bin_queue, &bin_actuel, pdMS_TO_TICKS(50)) == pdTRUE);
         uint32_t maintenant = uptime_ms();
+
+        /* Nouvelle tentative de detection MLX90614 si absent au demarrage rapide */
+        if (!s_mlx_present && ((int32_t)(maintenant - prochain_probe_mlx) >= 0)) {
+            prochain_probe_mlx = maintenant + 5000U;
+            float amb_init = s_temp_ambiante;
+            float seuil_init = s_seuil_temp_dynamique;
+            mlx90614_probe_init(&amb_init, &seuil_init);
+            if (s_mlx_present) {
+                if (s_cardio_mutex != NULL) {
+                    xSemaphoreTake(s_cardio_mutex, portMAX_DELAY);
+                }
+                s_temp_ambiante = amb_init;
+                s_seuil_temp_dynamique = seuil_init;
+                if (s_cardio_mutex != NULL) {
+                    xSemaphoreGive(s_cardio_mutex);
+                }
+            }
+        }
 
         /* Lecture capteur temperature hors mutex pour ne pas bloquer l'API HTTP */
         bool need_temp_scan = false;

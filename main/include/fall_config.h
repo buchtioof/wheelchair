@@ -28,6 +28,8 @@
  * Seuils et temporisations de detection de chute
  * ============================================================================ */
 
+#define IMU_ROTATION_90_GAUCHE  1       /* 1 = capteur pivote de 90 deg a gauche (X -> avant/arriere) */
+#define IMU_ANGLE_BASE_DEG      73.7f   /* inclinaison de montage avant/arriere du capteur (degres) */
 #define SEUIL_ANGLE             45.0f   /* degres */
 #define ANGLE_REDRESSE          35.0f   /* degres */
 #define SEUIL_AVERTISSEMENT     30.0f   /* degres (affichage interface web) */
