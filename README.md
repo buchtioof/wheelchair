@@ -36,8 +36,8 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 | Capteur temp. DS18B20 (DATA) | GPIO 32 | Bus 1-Wire (secours), pull-up 4,7 kΩ vers 3,3 V |
 | Grove Light Sensor (SIG) | GPIO 39 | ADC1_CH3 (12 bits), alimentation 3,3 V |
 
-### Branchements à partir du 2/12
-!(Branchement actuel)[assets/wiring_v1.svg]
+### Circuit éléctrique
+!(Branchement actuel)[./assets/wiring_v2.svg]
 
 ## Routes HTTP (port 80)
 
