@@ -37,7 +37,7 @@ Projet ESP32 sous **ESP-IDF** intégrant dans un firmware C unifié :
 | Grove Light Sensor (SIG) | GPIO 39 | ADC1_CH3 (12 bits), alimentation 3,3 V |
 
 ### Circuit éléctrique
-!(Branchement actuel)[./assets/wiring_v2.svg]
+!(Branchement actuel)[https://raw.githubusercontent.com/buchtioof/wheelchair/47d18e2553c8785b987e95cd776b7f743a3c6a86/assets/wiring_v2.svg]
 
 ## Routes HTTP (port 80)
 
